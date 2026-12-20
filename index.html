@@ -1,0 +1,3661 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>سوپر ماریو آموزشی — مطالعات اجتماعی هشتم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0; padding: 0; box-sizing: border-box;
+    font-family: 'Vazirmatn', 'Vazir', 'IRANSans', Tahoma, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: radial-gradient(circle at 50% 0%, #142742 0%, #0d1117 60%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #gameContainer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    width: 100%;
+  }
+
+  #wrapper {
+    position: relative;
+    /* ابعاد توسط JS تنظیم می‌شود */
+    box-shadow: 0 0 60px rgba(0, 200, 255, 0.35), 0 0 120px rgba(63, 169, 245, 0.2);
+    border-radius: 12px;
+    overflow: hidden;
+    border: 2px solid rgba(63, 169, 245, 0.35);
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+  }
+
+  /* ============ لایه سؤال ============ */
+  #quizOverlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 12, 28, 0.94);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 50;
+    backdrop-filter: blur(6px);
+    padding: 12px;
+  }
+  #quizOverlay.active { display: flex; }
+
+  .quiz-box {
+    width: 100%;
+    max-width: 740px;
+    background: linear-gradient(160deg, #172a4c, #0a1428);
+    border: 3px solid #3fa9f5;
+    border-radius: 20px;
+    padding: 22px 26px 20px;
+    box-shadow: 0 0 50px rgba(63, 169, 245, 0.55), inset 0 0 30px rgba(63, 169, 245, 0.08);
+    animation: popIn 0.28s cubic-bezier(.2, 1.4, .5, 1);
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+  }
+
+  .quiz-header {
+    font-size: 14px;
+    color: #ffd24a;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px dashed #2d4a72;
+    padding-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .quiz-tag {
+    background: #ffd24a;
+    color: #0a1428;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 12.5px;
+    box-shadow: 0 0 16px rgba(255, 210, 74, 0.45);
+  }
+  #qProgress { color: #8fd3ff; font-size: 13px; font-weight: 600; }
+
+  .quiz-question {
+    font-size: 20px;
+    font-weight: 600;
+    color: #eaf4ff;
+    line-height: 1.85;
+    margin-bottom: 18px;
+    min-height: 56px;
+  }
+
+  .quiz-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .opt-btn {
+    background: #172b4d;
+    border: 2px solid #2d4a72;
+    color: #cfe4ff;
+    padding: 13px 15px;
+    border-radius: 13px;
+    font-size: 15px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    text-align: right;
+    transition: all 0.16s;
+    line-height: 1.55;
+  }
+  .opt-btn:hover:not(:disabled) {
+    background: #21467c;
+    border-color: #3fa9f5;
+    transform: translateY(-2px);
+  }
+  .opt-btn:disabled { cursor: default; }
+  .opt-btn.correct {
+    background: #14683a; border-color: #2ee87a; color: #d8ffe8;
+    box-shadow: 0 0 20px rgba(46, 232, 122, 0.55);
+  }
+  .opt-btn.wrong {
+    background: #6b1620; border-color: #ff5470; color: #ffd8de;
+  }
+
+  .quiz-feedback {
+    margin-top: 16px;
+    font-size: 14.5px;
+    line-height: 1.85;
+    min-height: 24px;
+    color: #8fd3ff;
+    display: none;
+    font-weight: 500;
+  }
+  .quiz-feedback.show { display: block; }
+
+  .quiz-continue {
+    margin-top: 14px;
+    background: linear-gradient(180deg, #ffd24a, #f0a90a);
+    color: #0a1428;
+    border: none;
+    padding: 12px 36px;
+    border-radius: 11px;
+    font-size: 16px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    display: none;
+    transition: transform 0.15s;
+    box-shadow: 0 4px 0 #b87d00;
+  }
+  .quiz-continue.show { display: inline-block; }
+  .quiz-continue:active { transform: translateY(3px); box-shadow: 0 1px 0 #b87d00; }
+
+  .num-key {
+    display: inline-block;
+    background: #0a1428;
+    color: #ffd24a;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    text-align: center;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-left: 8px;
+    border: 1px solid #2d4a72;
+  }
+
+  /* ============ صفحه شروع / پایان ============ */
+  #screenOverlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 20%, #12203c 0%, #060c1c 80%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 60;
+    text-align: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  #screenOverlay.hidden { display: none; }
+  #screenOverlay > * { flex-shrink: 0; }
+
+  #screenOverlay h1 {
+    color: #ffd24a;
+    font-size: 32px;
+    font-weight: 900;
+    margin-bottom: 6px;
+    text-shadow: 0 0 25px rgba(255, 210, 74, 0.6), 0 2px 0 #8a5c00;
+    letter-spacing: 0.5px;
+  }
+  #screenOverlay p {
+    color: #a8c8ea;
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.85;
+    max-width: 700px;
+  }
+  #screenOverlay .keys {
+    margin-top: 12px;
+    color: #8fd3ff;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 2;
+  }
+
+  #screenOverlay .start-panel {
+    width: min(940px, 96%);
+    max-height: min(92vh, 760px);
+    overflow-y: auto;
+    margin: 0 auto;
+    padding: clamp(16px, 3vw, 28px);
+    border: 1px solid rgba(126, 181, 255, .42);
+    border-radius: 26px;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(59,130,246,.20), transparent 58%),
+      linear-gradient(155deg, rgba(10,24,48,.97), rgba(7,15,32,.98));
+    box-shadow: 0 24px 80px rgba(0,0,0,.52), inset 0 1px 0 rgba(255,255,255,.09);
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #3b82f6 #101d35;
+  }
+  #screenOverlay .start-panel h1 {
+    display: block;
+    width: 100%;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+    font-size: clamp(23px, 4vw, 36px);
+    margin: 0 auto 8px;
+    padding: 0 4px;
+  }
+  #screenOverlay .start-panel .start-subtitle {
+    max-width: 760px;
+    margin: 0 auto 16px;
+  }
+  #screenOverlay .lesson-select-box {
+    width: 100%;
+    padding: 14px;
+    box-sizing: border-box;
+    border: 1px solid rgba(106,160,230,.32);
+    border-radius: 19px;
+    background: rgba(5,14,30,.62);
+    box-shadow: inset 0 1px 12px rgba(0,0,0,.2);
+  }
+  #screenOverlay .lesson-select-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin: 0 2px 10px;
+    color:#e7f2ff;
+    font-size:14px;
+    font-weight:800;
+  }
+  #screenOverlay .lesson-select-heading small {
+    color:#8fb6df;
+    font-size:11px;
+    font-weight:500;
+  }
+  #screenOverlay .lesson-grid {
+    margin-top: 0;
+    max-width: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+  }
+  #screenOverlay .lesson-card {
+    min-height: 68px;
+    padding: 9px 6px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(26,46,76,.96), rgba(13,27,49,.96));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #screenOverlay .lesson-card .num { font-size: 19px; }
+  #screenOverlay .lesson-card .qn { font-size: 10px; }
+  #screenOverlay .start-panel .keys {
+    padding: 10px 12px;
+    margin: 12px 0 0;
+    border-radius: 13px;
+    background: rgba(21,43,72,.58);
+    border: 1px solid rgba(99,155,220,.2);
+  }
+  #screenOverlay .start-panel .menu-actions {
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:14px;
+  }
+  #screenOverlay .start-panel #startBtn { margin-top: 13px; }
+  @media (max-width: 620px) {
+    #screenOverlay .start-panel { width: 98%; max-height: 94vh; padding: 13px; border-radius: 19px; }
+    #screenOverlay .lesson-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap:7px; }
+    #screenOverlay .lesson-card { min-height: 62px; }
+  }
+
+  #screenOverlay .lesson-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    max-width: 780px;
+    margin: 12px auto 0;
+    width: 100%;
+  }
+  .lesson-card {
+    background: rgba(20, 35, 60, 0.85);
+    border: 2px solid #2d4a72;
+    border-radius: 10px;
+    padding: 6px 3px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 10px;
+    font-weight: 600;
+    color: #cfe4ff;
+    transition: all 0.15s;
+    line-height: 1.4;
+    user-select: none;
+  }
+  .lesson-card:hover { transform: translateY(-2px); background: rgba(40, 60, 90, 0.9); }
+  .lesson-card.selected {
+    border-width: 3px;
+    box-shadow: 0 0 22px currentColor;
+    transform: translateY(-2px);
+  }
+  .lesson-card .num { display: block; font-size: 17px; font-weight: 800; margin-bottom: 1px; }
+  .lesson-card .qn { font-size: 8.5px; opacity: 0.75; margin-top: 2px; color: #8fd3ff; font-weight: 500; }
+
+  kbd {
+    background: #172b4d;
+    border: 2px solid #2d4a72;
+    border-bottom-width: 3px;
+    border-radius: 6px;
+    padding: 2px 9px;
+    color: #ffd24a;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  #startBtn, .restart-btn {
+    margin-top: 16px;
+    background: linear-gradient(180deg, #3fa9f5, #1c6fd0);
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    font-family: inherit;
+    font-weight: 800;
+    padding: 13px 48px;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #0d3f7a, 0 0 32px rgba(63, 169, 245, 0.5);
+    transition: transform 0.12s;
+  }
+  #startBtn:hover, .restart-btn:hover { transform: translateY(-2px); }
+  #startBtn:active, .restart-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #0d3f7a; }
+  .restart-btn.secondary {
+    background: linear-gradient(180deg, #6b7280, #374151);
+    box-shadow: 0 6px 0 #1f2937, 0 0 30px rgba(107, 114, 128, 0.3);
+    margin-right: 10px;
+  }
+
+  /* ============ کنترل‌های لمسی ============ */
+  #touchControls {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 14px;
+    gap: 12px;
+    /* width توسط JS تنظیم می‌شود */
+    transition: opacity 0.15s;
+  }
+  #touchControls.visible { display: flex; }
+  #touchControls.disabled { pointer-events: none; opacity: 0.35; }
+
+  .touch-group { display: flex; gap: 10px; align-items: center; }
+
+  .touch-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    border: 3px solid rgba(63, 169, 245, 0.65);
+    background: linear-gradient(180deg, rgba(30, 60, 100, 0.85), rgba(16, 34, 60, 0.85));
+    color: #ffd24a;
+    font-size: 26px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 0 rgba(13, 63, 122, 0.75), 0 0 20px rgba(63, 169, 245, 0.25);
+    transition: transform 0.05s, background 0.08s, box-shadow 0.08s;
+    padding: 0;
+    line-height: 1;
+  }
+  .touch-btn.pressed {
+    transform: translateY(4px);
+    background: linear-gradient(180deg, #3fa9f5, #1c6fd0);
+    box-shadow: 0 0 0 rgba(13, 63, 122, 0.75), 0 0 25px rgba(63, 169, 245, 0.7);
+    color: #fff;
+  }
+  .touch-btn.jump {
+    width: 82px;
+    height: 82px;
+    border-radius: 22px;
+    border-color: rgba(46, 232, 122, 0.7);
+    background: linear-gradient(180deg, rgba(20, 90, 50, 0.9), rgba(10, 45, 25, 0.9));
+    color: #8fff9f;
+    font-size: 32px;
+    box-shadow: 0 4px 0 rgba(6, 60, 25, 0.85), 0 0 25px rgba(46, 232, 122, 0.35);
+  }
+  .touch-btn.jump.pressed {
+    background: linear-gradient(180deg, #2ee87a, #14a050);
+    box-shadow: 0 0 0 rgba(6, 60, 25, 0.85), 0 0 30px rgba(46, 232, 122, 0.8);
+    color: #052a15;
+  }
+
+  /* ============ ریسپانسیو ============ */
+  @media (max-width: 640px) {
+    #screenOverlay h1 { font-size: 24px; }
+    #screenOverlay p { font-size: 13px; }
+    #screenOverlay .keys { font-size: 11.5px; }
+    #screenOverlay .lesson-grid { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .lesson-card { font-size: 9px; padding: 5px 2px; }
+    .lesson-card .num { font-size: 15px; }
+    .lesson-card .qn { font-size: 8px; }
+
+    .quiz-box { padding: 16px 16px 16px; border-radius: 16px; }
+    .quiz-question { font-size: 15.5px; line-height: 1.7; margin-bottom: 14px; min-height: 44px; }
+    .quiz-options { grid-template-columns: 1fr; gap: 8px; }
+    .opt-btn { font-size: 13.5px; padding: 11px 12px; }
+    .quiz-header { font-size: 12px; }
+    .quiz-tag { font-size: 11px; padding: 4px 11px; }
+    #qProgress { font-size: 11.5px; }
+    .quiz-feedback { font-size: 13px; }
+    .quiz-continue { font-size: 15px; padding: 11px 30px; }
+    .num-key { width: 20px; height: 20px; line-height: 20px; font-size: 11px; margin-left: 6px; }
+
+    #startBtn, .restart-btn { font-size: 16px; padding: 12px 36px; }
+
+    .touch-btn { width: 60px; height: 60px; font-size: 22px; border-radius: 15px; }
+    .touch-btn.jump { width: 72px; height: 72px; font-size: 28px; border-radius: 18px; }
+  }
+
+  @media (max-width: 400px) {
+    #screenOverlay .lesson-grid { grid-template-columns: repeat(2, 1fr); }
+    .quiz-question { font-size: 14px; }
+    .opt-btn { font-size: 12.5px; padding: 10px 11px; }
+  }
+
+/* جلوه‌های بصری ارتقایافته */
+#wrapper {
+  border: 2px solid rgba(125,211,252,.72);
+  border-radius: 18px;
+  box-shadow: 0 0 0 5px rgba(30,64,175,.12), 0 0 42px rgba(14,165,233,.34), 0 24px 70px rgba(0,0,0,.5);
+}
+#screenOverlay {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(56,189,248,.22), transparent 48%),
+    radial-gradient(circle at 12% 80%, rgba(168,85,247,.16), transparent 30%),
+    radial-gradient(circle at 90% 75%, rgba(34,197,94,.12), transparent 28%),
+    linear-gradient(145deg,#07152d 0%,#101a39 48%,#080f22 100%);
+}
+#screenOverlay h1 {
+  letter-spacing: -.5px;
+  filter: drop-shadow(0 5px 0 rgba(120,72,0,.55));
+}
+.lesson-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg,rgba(30,58,98,.92),rgba(12,25,49,.96));
+  border-color: rgba(125,181,235,.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09), 0 5px 14px rgba(0,0,0,.18);
+}
+.lesson-card::before {
+  content: ""; position:absolute; inset:0 auto 0 0; width:4px;
+  background:linear-gradient(180deg,#67e8f9,#818cf8); opacity:.75;
+}
+.lesson-card:hover {
+  border-color:#7dd3fc; box-shadow:0 0 20px rgba(56,189,248,.22);
+}
+.lesson-card.selected {
+  background:linear-gradient(145deg,rgba(30,75,125,.98),rgba(19,40,78,.98));
+  border-color:#7dd3fc;
+  box-shadow:0 0 0 2px rgba(125,211,252,.2),0 0 26px rgba(56,189,248,.32);
+}
+#startBtn,.restart-btn {
+  background:linear-gradient(180deg,#67e8f9 0%,#0ea5e9 52%,#2563eb 100%);
+  box-shadow:0 6px 0 #16438c,0 0 30px rgba(14,165,233,.35);
+  border:1px solid rgba(255,255,255,.28);
+}
+.quiz-box {
+  background:
+    radial-gradient(circle at 100% 0%,rgba(59,130,246,.2),transparent 40%),
+    linear-gradient(155deg,#172b50,#09152c);
+  border-color:rgba(125,211,252,.85);
+  box-shadow:0 22px 65px rgba(0,0,0,.45),0 0 45px rgba(14,165,233,.25),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.opt-btn {
+  background:linear-gradient(145deg,#1b365e,#102544);
+  border-color:rgba(125,181,235,.32);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.12);
+}
+.opt-btn:hover:not(:disabled) {
+  background:linear-gradient(145deg,#24518a,#173764);
+  box-shadow:0 5px 16px rgba(14,165,233,.2);
+}
+.quiz-continue {
+  background:linear-gradient(180deg,#fde68a,#f59e0b);
+  box-shadow:0 4px 0 #a16207,0 0 22px rgba(245,158,11,.2);
+}
+.touch-btn { backdrop-filter:blur(8px); }
+
+
+/* رابط کاربری نسخه افسانه‌ای */
+:root { --gold:#fbbf24; --cyan:#67e8f9; --panel:rgba(9,20,43,.94); }
+button, .lesson-card { font-family:'Vazirmatn','Vazir','IRANSans',Tahoma,sans-serif; }
+#screenOverlay { gap:8px; scrollbar-color:#38bdf8 #0b1730; }
+#screenOverlay h1 { font-family:'Vazirmatn','Vazir','IRANSans',Tahoma,sans-serif; font-size:clamp(23px,3vw,36px); line-height:1.5; background:linear-gradient(90deg,#fff1a8,#fbbf24,#fff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+#screenOverlay p { max-width:760px; }
+.lesson-card { border-radius:14px; padding:9px 5px; font-size:11px; }
+.lesson-card .num { color:#fff; font-size:20px; }
+#startBtn,.restart-btn { border-radius:16px; letter-spacing:-.2px; }
+.menu-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-top:10px; }
+.menu-actions button,.panel-btn { border:1px solid rgba(125,211,252,.38); border-radius:12px; padding:10px 17px; color:#e7f5ff; background:linear-gradient(145deg,#1d3d68,#10213f); cursor:pointer; font-weight:800; box-shadow:0 5px 16px #02081788; }
+.menu-actions button:hover,.panel-btn:hover { transform:translateY(-2px); border-color:var(--cyan); }
+.game-panel { width:min(820px,96%); max-height:76%; overflow:auto; padding:20px; border:1px solid #60a5fa88; border-radius:22px; background:linear-gradient(145deg,rgba(17,39,75,.97),rgba(5,13,31,.98)); box-shadow:0 20px 70px #0009,0 0 35px #0ea5e933; text-align:right; }
+.game-panel h2 { color:#fde68a; text-align:center; font-size:25px; margin-bottom:12px; }
+.stat-grid,.skin-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.stat-card,.skin-card { border:1px solid #5b82b855; border-radius:15px; padding:13px; background:linear-gradient(145deg,#1b365eaa,#0b1b35); text-align:center; }
+.stat-card b { display:block; font-size:24px; color:#fcd34d; }
+.stat-card span,.skin-card small { color:#a9c7e9; font-size:12px; }
+.progress-track { height:13px; background:#071329; border:1px solid #42648d; border-radius:20px; overflow:hidden; margin:7px 0 14px; }
+.progress-fill { height:100%; width:0; border-radius:20px; background:linear-gradient(90deg,#22d3ee,#818cf8,#fbbf24); box-shadow:0 0 14px #22d3ee88; }
+.lesson-progress { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:center; padding:9px 3px; border-bottom:1px solid #42648d44; color:#dcecff; font-size:13px; }
+.lesson-progress em { color:#86efac; font-style:normal; }
+.skin-card { cursor:pointer; transition:.2s; }
+.skin-card:hover,.skin-card.active { border-color:#fbbf24; box-shadow:0 0 22px #fbbf2433; transform:translateY(-2px); }
+.skin-avatar { width:58px;height:58px;margin:2px auto 8px;border-radius:18px;display:grid;place-items:center;font-size:32px;background:linear-gradient(145deg,#284c79,#101d39);border:1px solid #93c5fd66; }
+.skin-card.locked { opacity:.58; cursor:not-allowed; filter:grayscale(.7); }
+.unlock-note { margin:12px 0; padding:12px; border-radius:12px; color:#fde68a; background:#854d0e33; border:1px solid #f59e0b66; text-align:center; }
+.panel-footer { display:flex; justify-content:center; margin-top:15px; }
+@media(max-width:600px){.stat-grid,.skin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-panel{padding:13px}.stat-card b{font-size:20px}}
+
+
+  /* اصلاح نمایش صفحه شروع: پنل از بالا بریده نشود و کل متن قابل اسکرول باشد */
+  #screenOverlay {
+    box-sizing: border-box;
+    justify-content: flex-start !important;
+    align-items: center;
+    overflow-x: hidden;
+    overflow-y: auto !important;
+    padding: 12px 10px 22px;
+  }
+  #screenOverlay .start-panel {
+    flex: 0 0 auto;
+    max-height: none !important;
+    height: auto;
+    overflow: visible !important;
+    margin: 0 auto 10px;
+    width: min(940px, 100%);
+    padding: clamp(14px, 2.4vw, 24px);
+  }
+  #screenOverlay .start-panel h1 {
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    color: #ffd24a;
+    text-shadow: 0 0 20px rgba(255,210,74,.45), 0 2px 0 #8a5c00;
+    line-height: 1.55;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: normal;
+    word-break: normal;
+    margin: 0 auto 10px;
+  }
+  #screenOverlay .start-panel .start-subtitle {
+    display: block;
+    visibility: visible;
+    opacity: 1;
+    line-height: 1.9;
+    margin: 0 auto 16px;
+  }
+  #screenOverlay .start-panel .lesson-select-box,
+  #screenOverlay .start-panel .keys,
+  #screenOverlay .start-panel .menu-actions,
+  #screenOverlay .start-panel #startBtn {
+    flex-shrink: 0;
+  }
+  @media (max-height: 650px) {
+    #screenOverlay { padding-top: 8px; }
+    #screenOverlay .start-panel { padding-top: 12px; }
+    #screenOverlay .start-panel h1 { font-size: clamp(22px, 3.2vw, 30px); }
+    #screenOverlay .start-panel .lesson-card { min-height: 58px; }
+  }
+
+
+/* ===== نسخه ارتقایافته: کنترل‌های حرفه‌ای و پنل توقف ===== */
+#advancedBar{position:absolute;z-index:25;top:12px;right:12px;display:flex;gap:7px;direction:rtl}
+#advancedBar button{border:1px solid #7dd3fc88;border-radius:10px;padding:7px 11px;background:#071a34dd;color:#eaf7ff;font:700 12px Vazirmatn,Tahoma;cursor:pointer;backdrop-filter:blur(8px)}
+#advancedBar button:hover{background:#15528a}
+#pauseLayer{position:absolute;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:#030817d9;backdrop-filter:blur(9px)}
+#pauseLayer.show{display:flex}
+#pauseLayer .pause-card{width:min(430px,94%);padding:26px;border:1px solid #67e8f9;border-radius:22px;background:linear-gradient(145deg,#142c50,#071327);box-shadow:0 20px 70px #000b,0 0 35px #0ea5e955;text-align:center;color:#eaf4ff}
+#pauseLayer h2{color:#fde68a;font-size:27px;margin-bottom:8px}
+#pauseLayer p{color:#a9c7e9;line-height:1.9;font-size:13px}
+#pauseLayer .pause-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:18px}
+#pauseLayer button{border:1px solid #67e8f9;border-radius:12px;padding:11px 18px;background:linear-gradient(145deg,#1d5790,#12315b);color:white;font:800 14px Vazirmatn,Tahoma;cursor:pointer}
+#pauseLayer button.primary{background:linear-gradient(145deg,#fde68a,#f59e0b);color:#182033;border:0}
+.difficulty-row{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px auto 2px;color:#cfe4ff;font-size:13px}
+.difficulty-row select{background:#102747;color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:8px 12px;font:700 13px Vazirmatn,Tahoma}
+.ability-hint{margin-top:8px;color:#86efac;font-size:12px}
+@media(max-width:600px){#advancedBar{top:5px;right:5px}#advancedBar button{padding:6px 8px;font-size:10px}}
+
+
+/* === منوی پیشرفته و داشبورد بازیکن === */
+#screenOverlay .start-panel{
+  position:relative; isolation:isolate; width:min(1080px,97%);
+  padding:clamp(14px,2.4vw,27px); border-radius:28px;
+  border:1px solid rgba(125,211,252,.48);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(14,165,233,.22),transparent 38%),
+    radial-gradient(ellipse at 90% 12%,rgba(139,92,246,.20),transparent 34%),
+    linear-gradient(145deg,rgba(5,16,37,.985),rgba(9,24,49,.985) 55%,rgba(5,13,30,.99));
+  box-shadow:0 28px 90px #000b, inset 0 1px 0 #ffffff20, 0 0 45px #0ea5e922;
+}
+#screenOverlay .start-panel:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,transparent 15%,#ffffff08 48%,transparent 72%);
+}
+#screenOverlay .menu-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+#screenOverlay .brand-mark{display:flex;align-items:center;gap:10px;color:#eaf6ff;font-weight:900;letter-spacing:.2px}
+#screenOverlay .brand-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;font-size:25px;
+ background:linear-gradient(145deg,#38bdf8,#2563eb 60%,#312e81);box-shadow:0 8px 24px #2563eb66,inset 0 1px 0 #ffffff66}
+#screenOverlay .online-pill{border:1px solid #34d39966;background:#064e3b55;color:#a7f3d0;padding:7px 12px;border-radius:999px;font-size:11px;font-weight:800}
+#screenOverlay .menu-hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(190px,.6fr);gap:14px;align-items:stretch;margin-bottom:14px}
+#screenOverlay .hero-copy{padding:clamp(15px,2.4vw,23px);border:1px solid #60a5fa44;border-radius:22px;
+ background:linear-gradient(115deg,#102b50dd,#101d3cdd 65%,#24194bdd);text-align:right}
+#screenOverlay .hero-copy h1{font-size:clamp(24px,4vw,38px);line-height:1.55;margin:0 0 5px;color:#ffe08a;text-shadow:0 0 24px #f59e0b55}
+#screenOverlay .hero-copy p{margin:0;max-width:680px;color:#b9d6f5;font-size:12px;line-height:2}
+#screenOverlay .hero-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#screenOverlay .hero-tags span{font-size:10px;padding:5px 9px;border-radius:999px;background:#0b1b35;border:1px solid #7dd3fc33;color:#c9eaff}
+#screenOverlay .hero-art{min-height:145px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border-radius:22px;border:1px solid #a78bfa55;
+ background:radial-gradient(circle at 50% 35%,#7c3aed66,transparent 40%),linear-gradient(145deg,#172554,#0b1630)}
+#screenOverlay .hero-art:before,#screenOverlay .hero-art:after{content:"";position:absolute;border-radius:50%;border:1px solid #93c5fd33}
+#screenOverlay .hero-art:before{width:170px;height:170px;box-shadow:0 0 0 18px #60a5fa0b,0 0 0 38px #60a5fa08}
+#screenOverlay .hero-art:after{width:110px;height:110px;box-shadow:0 0 35px #38bdf866}
+#screenOverlay .hero-mushroom{z-index:1;font-size:76px;filter:drop-shadow(0 12px 12px #0009);animation:menuFloat 3s ease-in-out infinite}
+@keyframes menuFloat{0%,100%{transform:translateY(3px)}50%{transform:translateY(-8px)}}
+#screenOverlay .profile-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 15px}
+#screenOverlay .profile-stat{padding:10px 12px;border:1px solid #5b86b855;border-radius:15px;background:linear-gradient(145deg,#102846dd,#0a1930dd);text-align:right;min-width:0}
+#screenOverlay .profile-stat b{display:block;color:#f8fafc;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+#screenOverlay .profile-stat span{display:block;color:#8fb6df;font-size:10px;margin-top:2px}
+#screenOverlay .menu-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:3px 2px 10px}
+#screenOverlay .menu-section-title strong{color:#eaf6ff;font-size:14px}
+#screenOverlay .menu-section-title small{color:#8fb6df;font-size:10px}
+#screenOverlay .lesson-select-box{border:1px solid #60a5fa55;background:linear-gradient(145deg,#07172ddd,#0b1b34ee);border-radius:20px;padding:13px;box-shadow:inset 0 1px 16px #0005}
+#screenOverlay .lesson-card{position:relative;overflow:hidden;min-height:72px;border:1px solid #41648c;border-radius:14px;
+ background:linear-gradient(145deg,#193557,#0d1d35);box-shadow:0 5px 13px #0003;transition:transform .18s,border-color .18s,box-shadow .18s}
+#screenOverlay .lesson-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#ffffff0d,transparent 55%)}
+#screenOverlay .lesson-card:hover{transform:translateY(-3px);border-color:#7dd3fc;box-shadow:0 9px 22px #0006,0 0 15px #38bdf822}
+#screenOverlay .lesson-card.selected{border:2px solid #facc15;box-shadow:0 0 0 2px #facc1522,0 0 24px #f59e0b44;transform:translateY(-2px)}
+#screenOverlay .lesson-card .num{font-size:20px;text-shadow:0 2px 9px currentColor}
+#screenOverlay .lesson-card .qn{font-size:10px}
+#screenOverlay .menu-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:13px}
+#screenOverlay .keys{margin:0!important;padding:10px 12px!important;font-size:10px!important;line-height:1.9!important}
+#screenOverlay .menu-actions{margin:0!important;align-items:center}
+#screenOverlay .menu-actions button,#screenOverlay #startBtn{
+ border:1px solid #7dd3fc77;border-radius:13px;padding:11px 15px;color:#eaf7ff;
+ background:linear-gradient(145deg,#174878,#102846);font:800 12px Vazirmatn,Tahoma;
+ box-shadow:0 7px 18px #0005;transition:transform .16s,filter .16s}
+#screenOverlay .menu-actions button:hover{transform:translateY(-2px);filter:brightness(1.2)}
+#screenOverlay #startBtn{width:100%;margin-top:12px;padding:14px 18px;font-size:16px;color:#1b2435;border:0;
+ background:linear-gradient(100deg,#fde68a,#fbbf24 45%,#f59e0b);box-shadow:0 9px 25px #f59e0b3b,inset 0 1px 0 #fff9}
+#screenOverlay #startBtn:hover{transform:translateY(-2px);filter:brightness(1.07)}
+#screenOverlay .selected-lesson-note{margin-top:8px;padding:8px 11px;border-radius:11px;border:1px solid #60a5fa33;background:#0b1a31;color:#b9d6f5;font-size:11px;text-align:right}
+@media(max-width:680px){
+ #screenOverlay .menu-hero{grid-template-columns:1fr}
+ #screenOverlay .hero-art{min-height:95px}
+ #screenOverlay .hero-mushroom{font-size:55px}
+ #screenOverlay .profile-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #screenOverlay .menu-bottom{grid-template-columns:1fr}
+ #screenOverlay .menu-actions{justify-content:stretch!important}
+ #screenOverlay .menu-actions button{flex:1}
+}
+
+
+/* کنترلر لمسی ارتقایافته برای موبایل و تبلت */
+#touchControls {
+  direction:ltr;
+  width:min(960px, calc(100vw - 16px));
+  min-height:94px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap:10px;
+  border:1px solid rgba(125,211,252,.38);
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(56,189,248,.17),transparent 42%),
+    linear-gradient(145deg,rgba(8,22,43,.96),rgba(4,12,27,.97));
+  box-shadow:0 12px 34px #0008,inset 0 1px 0 #ffffff20,0 0 25px #0ea5e922;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+#touchControls .touch-group{gap:9px}
+.touch-btn{
+  position:relative;
+  flex-direction:column;
+  gap:2px;
+  width:64px;height:66px;
+  border:1px solid rgba(125,211,252,.58);
+  border-radius:17px;
+  background:linear-gradient(155deg,rgba(30,75,120,.96),rgba(10,28,54,.98));
+  color:#e7f6ff;
+  box-shadow:0 5px 0 rgba(5,20,42,.95),0 0 17px rgba(56,189,248,.17),inset 0 1px 0 #ffffff30;
+  text-shadow:0 2px 6px #0008;
+}
+.touch-btn .control-icon{font-size:25px;line-height:1.05;font-weight:900}
+.touch-btn small{font-size:9px;line-height:1.2;color:#b9dfff;font-weight:800}
+.touch-btn.pressed{
+  transform:translateY(4px) scale(.97);
+  border-color:#bae6fd;
+  background:linear-gradient(155deg,#1685c8,#164e86);
+  box-shadow:0 1px 0 #061a31,0 0 24px #38bdf877;
+}
+.touch-btn.shield{
+  border-color:#67e8f9aa;
+  background:linear-gradient(155deg,#0e7490,#12304b);
+  color:#a5f3fc;
+}
+.touch-btn.dash{
+  border-color:#fbbf24aa;
+  background:linear-gradient(155deg,#a16207,#422006);
+  color:#fde68a;
+}
+.touch-btn.action small{color:#fff0bf}
+.touch-btn.jump{
+  width:76px;height:76px;
+  border-radius:22px;
+  border:1px solid #86efac;
+  background:linear-gradient(155deg,#16a34a,#064e3b);
+  color:#dcfce7;
+  box-shadow:0 5px 0 #052e1a,0 0 22px #22c55e44,inset 0 1px 0 #ffffff40;
+}
+.touch-btn.jump .control-icon{font-size:29px}
+.touch-btn.jump small{color:#dcfce7}
+.touch-btn.jump.pressed{
+  background:linear-gradient(155deg,#4ade80,#15803d);
+  box-shadow:0 1px 0 #052e1a,0 0 28px #4ade8088;
+}
+@media(max-width:640px){
+  body{overscroll-behavior:none}
+  #gameContainer{gap:7px;padding:5px 5px calc(5px + env(safe-area-inset-bottom, 0px))}
+  #touchControls{min-height:88px;padding:7px 8px calc(8px + env(safe-area-inset-bottom, 0px));border-radius:17px;gap:6px}
+  #touchControls .touch-group{gap:6px}
+  .touch-btn{width:clamp(48px,14vw,61px);height:59px;border-radius:14px}
+  .touch-btn .control-icon{font-size:22px}
+  .touch-btn small{font-size:8px}
+  .touch-btn.jump{width:67px;height:67px;border-radius:19px}
+  .touch-btn.jump .control-icon{font-size:26px}
+}
+@media(max-width:370px){
+  #touchControls{gap:3px;padding-left:5px;padding-right:5px}
+  #touchControls .touch-group{gap:4px}
+  .touch-btn{width:46px;height:54px}
+  .touch-btn.jump{width:59px;height:62px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  #touchControls{min-height:66px;padding:4px 10px}
+  .touch-btn{height:48px;width:54px}
+  .touch-btn.jump{height:54px;width:60px}
+  .touch-btn .control-icon{font-size:19px}
+}
+
+</style>
+</head>
+<body>
+
+<div id="gameContainer">
+  <div id="wrapper">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- لایه سؤال -->
+    <div id="quizOverlay">
+      <div class="quiz-box">
+        <div class="quiz-header">
+          <span class="quiz-tag" id="qTag">درس ۱</span>
+          <span id="qProgress">سؤال ۱ از ۵</span>
+        </div>
+        <div class="quiz-question" id="qText"></div>
+        <div class="quiz-options" id="qOptions"></div>
+        <div class="quiz-feedback" id="qFeedback"></div>
+        <button class="quiz-continue" id="qContinue">ادامه بازی</button>
+      </div>
+    </div>
+
+    <!-- صفحه شروع / پایان -->
+    <div id="screenOverlay"></div>
+    <div id="advancedBar"><button id="pauseBtn" type="button">Ⅱ توقف</button><button id="soundBtn" type="button">🔊 صدا</button></div>
+    <div id="pauseLayer"><div class="pause-card"><h2>⏸ بازی متوقف شد</h2><p>نفس تازه کن قهرمان! پیشرفت مرحله‌ات حفظ شده است.</p><div class="pause-actions"><button class="primary" id="resumeBtn">ادامه بازی</button><button id="restartLevelBtn">شروع دوباره مرحله</button><button id="backMenuBtn">بازگشت به منو</button></div></div></div>
+  </div>
+
+  <!-- کنترل‌های لمسی موبایل -->
+  <div id="touchControls" aria-label="کنترل‌های بازی">
+    <div class="touch-group movement-group">
+      <button class="touch-btn move" data-key="left" aria-label="حرکت به چپ"><span class="control-icon">◀</span><small>چپ</small></button>
+      <button class="touch-btn move" data-key="right" aria-label="حرکت به راست"><span class="control-icon">▶</span><small>راست</small></button>
+    </div>
+    <div class="touch-group action-group">
+      <button class="touch-btn action shield" data-key="shield" aria-label="فعال کردن سپر"><span class="control-icon">🛡</span><small>سپر</small></button>
+      <button class="touch-btn action dash" data-key="dash" aria-label="حرکت سرعتی"><span class="control-icon">⚡</span><small>سرعت</small></button>
+    </div>
+    <div class="touch-group jump-group">
+      <button class="touch-btn jump" data-key="jump" aria-label="پرش"><span class="control-icon">▲</span><small>پرش</small></button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   ۱) ثابت‌ها
+   ============================================================ */
+const GAME_W = 960, GAME_H = 540, TILE = 48;
+const GRAVITY = 0.85, MAX_FALL_SPEED = 19;
+const MOVE_ACCEL = 0.95, MAX_RUN_SPEED = 6.6;
+const GROUND_FRICTION = 0.80, AIR_FRICTION = 0.95;
+const JUMP_VELOCITY = -15.4;
+const GROUND_Y = 470, WORLD_W = 8800;
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* ============================================================
+   ۲) ورودی (کیبورد + لمسی)
+   ============================================================ */
+const keys = {};
+const KEYMAP = {
+  ArrowLeft: 'left', KeyA: 'left',
+  ArrowRight: 'right', KeyD: 'right',
+  ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+  ArrowDown: 'down', KeyS: 'down'
+};
+
+window.addEventListener('keydown', e => {
+  if (quizActive && ['1','2','3','4'].includes(e.key)) {
+    e.preventDefault();
+    const idx = parseInt(e.key, 10) - 1;
+    if (!quizAnswered && idx < currentQuestion.options.length) answerQuestion(idx);
+    return;
+  }
+  if (quizActive && e.key === 'Enter' && quizAnswered) {
+    e.preventDefault();
+    closeQuiz();
+    return;
+  }
+  if (KEYMAP[e.code]) { e.preventDefault(); keys[KEYMAP[e.code]] = true; }
+});
+
+window.addEventListener('keyup', e => {
+  if (KEYMAP[e.code]) { e.preventDefault(); keys[KEYMAP[e.code]] = false; }
+});
+
+/* ============================================================
+   ۳) دروس — ۲۴ درس کتاب، هر کدام ۳ سؤال اختصاصی
+   ============================================================ */
+// فهرست کامل ۲۴ درس کتاب مطالعات اجتماعی هشتم؛ برای هر درس پرسش‌های اختصاصی
+const LESSONS = [
+  {
+    "id": 1,
+    "title": "تعاون (۱)",
+    "color": "#4ade80",
+    "questions": [
+      {
+        "q": "تعاون در خانه و مدرسه چه معنایی دارد؟",
+        "options": [
+          "یاری و همکاری اعضا",
+          "رقابت برای برتری",
+          "انجام همه کارها توسط یک نفر",
+          "بی‌توجهی به دیگران"
+        ],
+        "answer": 0,
+        "info": "تعاون یعنی کمک و همکاری برای انجام بهتر کارها."
+      },
+      {
+        "q": "کدام رفتار نمونه‌ای از تعاون در مدرسه است؟",
+        "options": [
+          "کمک به هم‌کلاسی در فهم درس",
+          "پنهان کردن وسایل گروه",
+          "مسخره کردن دیگران",
+          "انجام ندادن وظیفه"
+        ],
+        "answer": 0,
+        "info": "کمک در یادگیری و فعالیت گروهی نمونه تعاون است."
+      },
+      {
+        "q": "وقف در فرهنگ اسلامی به چه معناست؟",
+        "options": [
+          "اختصاص مال برای کار خیر و استفاده عمومی",
+          "فروش اجباری اموال",
+          "گرفتن مالیات",
+          "تقسیم ارث"
+        ],
+        "answer": 0,
+        "info": "در وقف، اصل مال برای هدفی خیر اختصاص داده می‌شود."
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "تعاون (۲)",
+    "color": "#22c55e",
+    "questions": [
+      {
+        "q": "در شرکت تعاونی تصمیم‌گیری بر چه اصلی استوار است؟",
+        "options": [
+          "هر عضو یک رأی دارد",
+          "رأی فقط با سرمایه‌دارترهاست",
+          "مدیر به‌تنهایی تصمیم می‌گیرد",
+          "افراد غیرعضو رأی می‌دهند"
+        ],
+        "answer": 0,
+        "info": "در تعاونی اصل مشارکت اعضا و هر عضو یک رأی اهمیت دارد."
+      },
+      {
+        "q": "کدام مورد از انواع شرکت تعاونی است؟",
+        "options": [
+          "تعاونی مسکن",
+          "شرکت انحصاری خانوادگی",
+          "گروه بدون عضو",
+          "اداره قضایی"
+        ],
+        "answer": 0,
+        "info": "تعاونی‌های مسکن، مصرف و تولید از نمونه‌های تعاونی هستند."
+      },
+      {
+        "q": "هدف شرکت تعاونی چیست؟",
+        "options": [
+          "رفع نیازهای مشترک اعضا با همکاری",
+          "حذف مشارکت مردم",
+          "افزایش اختلاف اعضا",
+          "محدود کردن فعالیت اقتصادی"
+        ],
+        "answer": 0,
+        "info": "اعضا برای رفع نیازهای مشترک و بهبود شرایط با هم همکاری می‌کنند."
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "ساختار و تشکیلات دولت",
+    "color": "#3fa9f5",
+    "questions": [
+      {
+        "q": "قوه مجریه در ایران از چه بخش‌هایی تشکیل می‌شود؟",
+        "options": [
+          "رئیس‌جمهور و وزیران",
+          "نمایندگان مجلس و شوراها",
+          "قاضیان و دادگاه‌ها",
+          "شهرداری‌ها به‌تنهایی"
+        ],
+        "answer": 0,
+        "info": "رئیس‌جمهور و وزیران اداره امور اجرایی کشور را بر عهده دارند."
+      },
+      {
+        "q": "رئیس‌جمهور چگونه انتخاب می‌شود؟",
+        "options": [
+          "با رأی مستقیم مردم",
+          "با رأی وزیران",
+          "با حکم مجلس",
+          "با انتخاب استانداران"
+        ],
+        "answer": 0,
+        "info": "رئیس‌جمهور با رأی مستقیم مردم انتخاب می‌شود."
+      },
+      {
+        "q": "وزیران برای شروع کار باید از کدام نهاد رأی اعتماد بگیرند؟",
+        "options": [
+          "مجلس شورای اسلامی",
+          "شهرداری",
+          "دادگستری استان",
+          "شورای شهر"
+        ],
+        "answer": 0,
+        "info": "وزیران پیشنهادی رئیس‌جمهور باید از مجلس رأی اعتماد بگیرند."
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "وظایف دولت",
+    "color": "#0ea5e9",
+    "questions": [
+      {
+        "q": "کدام مورد از وظایف دولت است؟",
+        "options": [
+          "تأمین امنیت و ارائه خدمات عمومی",
+          "تصویب حکم دادگاه‌ها",
+          "تعیین سلیقه شخصی مردم",
+          "اداره همه خانواده‌ها"
+        ],
+        "answer": 0,
+        "info": "دولت مسئول اداره امور عمومی و ارائه خدماتی مانند آموزش و بهداشت است."
+      },
+      {
+        "q": "بودجه دولت چیست؟",
+        "options": [
+          "برنامه درآمدها و هزینه‌های یک سال",
+          "فهرست جمعیت کشور",
+          "قانون انتخابات",
+          "نقشه استان‌ها"
+        ],
+        "answer": 0,
+        "info": "بودجه برنامه مالی دولت برای یک دوره مشخص است."
+      },
+      {
+        "q": "یکی از منابع درآمد دولت کدام است؟",
+        "options": [
+          "مالیات",
+          "هدیه اجباری دانش‌آموزان",
+          "فروش رأی",
+          "جریمه بدون قانون"
+        ],
+        "answer": 0,
+        "info": "مالیات از منابع مهم درآمد دولت برای تأمین هزینه‌های عمومی است."
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "آسیب‌های اجتماعی و پیشگیری از آنها",
+    "color": "#f472b6",
+    "questions": [
+      {
+        "q": "کدام رفتار می‌تواند احتمال گرفتار شدن نوجوانان در آسیب‌های اجتماعی را افزایش دهد؟",
+        "options": [
+          "همراهی با دوستان ناباب و تصمیم‌های پرخطر",
+          "مشورت با خانواده",
+          "ورزش و فعالیت سالم",
+          "مهارت نه گفتن"
+        ],
+        "answer": 0,
+        "info": "انتخاب‌های پرخطر و فشار گروه همسالان می‌توانند زمینه‌ساز آسیب شوند."
+      },
+      {
+        "q": "در برابر پیشنهاد یک کار خطرناک از سوی دوستان چه باید کرد؟",
+        "options": [
+          "قاطعانه نه گفت و از موقعیت دور شد",
+          "برای حفظ دوستی قبول کرد",
+          "موضوع را پنهان کرد",
+          "بدون فکر همراهی کرد"
+        ],
+        "answer": 0,
+        "info": "نه گفتن قاطعانه و دور شدن از موقعیت خطرناک راهی برای پیشگیری است."
+      },
+      {
+        "q": "کدام عامل در پیشگیری از آسیب‌های اجتماعی مؤثر است؟",
+        "options": [
+          "آگاهی، مهارت تصمیم‌گیری و حمایت خانواده",
+          "پنهان‌کاری",
+          "بی‌تفاوتی",
+          "قطع ارتباط با افراد قابل اعتماد"
+        ],
+        "answer": 0,
+        "info": "آگاهی و مهارت‌های زندگی به انتخاب درست کمک می‌کنند."
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "title": "قوّهٔ قضائیه",
+    "color": "#06b6d4",
+    "questions": [
+      {
+        "q": "وظیفه اصلی قوه قضائیه چیست؟",
+        "options": [
+          "رسیدگی به شکایت‌ها و اجرای عدالت",
+          "اجرای برنامه‌های دولت",
+          "تصویب بودجه",
+          "ساخت مدرسه"
+        ],
+        "answer": 0,
+        "info": "قوه قضائیه به اختلاف‌ها و جرم‌ها رسیدگی و عدالت را اجرا می‌کند."
+      },
+      {
+        "q": "قاضی هنگام صدور رأی باید به چه چیزی توجه کند؟",
+        "options": [
+          "قانون و شواهد پرونده",
+          "ثروت افراد",
+          "دوستی با طرفین",
+          "شایعه‌ها"
+        ],
+        "answer": 0,
+        "info": "رأی قضایی باید بر اساس قانون و شواهد باشد."
+      },
+      {
+        "q": "کدام نهاد در حل اختلاف و رسیدگی قضایی نقش دارد؟",
+        "options": [
+          "دادگاه",
+          "وزارت آموزش و پرورش",
+          "بانک",
+          "شورای دانش‌آموزی"
+        ],
+        "answer": 0,
+        "info": "دادگاه از نهادهای رسیدگی به دعاوی و اختلاف‌هاست."
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "title": "ارتباط و رسانه",
+    "color": "#14b8a6",
+    "questions": [
+      {
+        "q": "ارتباط انسانی چه زمانی برقرار می‌شود؟",
+        "options": [
+          "وقتی پیامی میان فرستنده و گیرنده ردوبدل شود",
+          "وقتی افراد هیچ پیامی ندهند",
+          "فقط هنگام نوشتن کتاب",
+          "فقط با تلفن همراه"
+        ],
+        "answer": 0,
+        "info": "ارتباط فرایند انتقال پیام میان فرستنده و گیرنده است."
+      },
+      {
+        "q": "کدام مورد وسیله ارتباط جمعی است؟",
+        "options": [
+          "رادیو",
+          "دفتر شخصی",
+          "نامه محرمانه",
+          "یادداشت روی میز"
+        ],
+        "answer": 0,
+        "info": "رادیو پیام را برای شمار زیادی از مخاطبان پخش می‌کند."
+      },
+      {
+        "q": "بازخورد در ارتباط به چه معناست؟",
+        "options": [
+          "واکنش گیرنده به پیام",
+          "خاموش کردن فرستنده",
+          "قطع همیشگی ارتباط",
+          "تغییر موضوع بدون پاسخ"
+        ],
+        "answer": 0,
+        "info": "بازخورد نشان می‌دهد گیرنده چه واکنشی به پیام داشته است."
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "رسانه‌ها در زندگی ما",
+    "color": "#fbbf24",
+    "questions": [
+      {
+        "q": "کدام کار نشانه سواد رسانه‌ای است؟",
+        "options": [
+          "بررسی منبع و اعتبار خبر",
+          "بازنشر فوری هر پیام",
+          "اعتماد به هر تبلیغ",
+          "قضاوت فقط از روی تیتر"
+        ],
+        "answer": 0,
+        "info": "سواد رسانه‌ای یعنی پیام‌ها را آگاهانه تحلیل و ارزیابی کنیم."
+      },
+      {
+        "q": "چرا نباید هر خبری را فوراً بازنشر کنیم؟",
+        "options": [
+          "ممکن است نادرست یا گمراه‌کننده باشد",
+          "همه خبرها همیشه درست‌اند",
+          "بازنشر هیچ اثری ندارد",
+          "منبع خبر مهم نیست"
+        ],
+        "answer": 0,
+        "info": "بررسی درستی خبر از گسترش شایعه و اطلاعات نادرست جلوگیری می‌کند."
+      },
+      {
+        "q": "تبلیغات رسانه‌ای معمولاً چه هدفی دارد؟",
+        "options": [
+          "تأثیرگذاری بر نظر یا انتخاب مخاطب",
+          "ارائه حکم قضایی",
+          "قانون‌گذاری",
+          "جایگزینی آموزش مدرسه"
+        ],
+        "answer": 0,
+        "info": "تبلیغ می‌کوشد نگرش یا رفتار مخاطب را تحت تأثیر قرار دهد."
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "ظهور اسلام در شبه جزیرهٔ عربستان",
+    "color": "#f97316",
+    "questions": [
+      {
+        "q": "اسلام در کدام شهر بر پیامبر نازل شد و دعوت آغاز شد؟",
+        "options": [
+          "مکه",
+          "بغداد",
+          "دمشق",
+          "قاهره"
+        ],
+        "answer": 0,
+        "info": "دعوت پیامبر اسلام در شهر مکه آغاز شد."
+      },
+      {
+        "q": "هجرت پیامبر اسلام از مکه به کدام شهر بود؟",
+        "options": [
+          "یثرب (مدینه)",
+          "طائف",
+          "بصره",
+          "اورشلیم"
+        ],
+        "answer": 0,
+        "info": "پیامبر از مکه به یثرب هجرت کرد و این شهر مدینه نام گرفت."
+      },
+      {
+        "q": "یکی از پیام‌های اصلی اسلام در آغاز بعثت چه بود؟",
+        "options": [
+          "یگانه‌پرستی و مبارزه با بت‌پرستی",
+          "برتری‌جویی قبیله‌ای",
+          "پرستش بت‌ها",
+          "بی‌توجهی به نیازمندان"
+        ],
+        "answer": 0,
+        "info": "دعوت به توحید و کنار گذاشتن بت‌پرستی از پیام‌های اصلی اسلام بود."
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "از رحلت پیامبر تا قیام کربلا (نینوا)",
+    "color": "#a78bfa",
+    "questions": [
+      {
+        "q": "پس از رحلت پیامبر، چه مسئله‌ای در جامعه اسلامی مطرح شد؟",
+        "options": [
+          "موضوع جانشینی و رهبری جامعه",
+          "انتخاب پایتخت ایران",
+          "ساخت راه‌آهن",
+          "تعیین مرزهای اروپا"
+        ],
+        "answer": 0,
+        "info": "پس از رحلت پیامبر مسئله جانشینی و رهبری جامعه اسلامی مطرح شد."
+      },
+      {
+        "q": "واقعه کربلا در زمان حکومت کدام فرد رخ داد؟",
+        "options": [
+          "یزید",
+          "معاویه اول",
+          "هارون‌الرشید",
+          "مأمون"
+        ],
+        "answer": 0,
+        "info": "واقعه کربلا در دوران حکومت یزید اتفاق افتاد."
+      },
+      {
+        "q": "امام حسین(ع) در کدام روز به شهادت رسید؟",
+        "options": [
+          "دهم محرم سال ۶۱ هجری",
+          "اول رمضان سال ۴۰ هجری",
+          "بیستم صفر سال ۵۰ هجری",
+          "دوازدهم ربیع‌الاول سال ۱۱ هجری"
+        ],
+        "answer": 0,
+        "info": "امام حسین(ع) و یارانش در روز عاشورای سال ۶۱ هجری به شهادت رسیدند."
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "ورود اسلام به ایران",
+    "color": "#c084fc",
+    "questions": [
+      {
+        "q": "در زمان کدام سلسله، سپاه مسلمانان وارد ایران شد؟",
+        "options": [
+          "ساسانیان",
+          "صفویان",
+          "قاجاریان",
+          "اشکانیان"
+        ],
+        "answer": 0,
+        "info": "هنگام فتوحات مسلمانان، حکومت ساسانی بر ایران فرمان می‌راند."
+      },
+      {
+        "q": "یکی از عوامل گسترش اسلام در ایران چه بود؟",
+        "options": [
+          "آشنایی مردم با تعالیم اسلام",
+          "اجبار همیشگی همه مردم",
+          "قطع راه‌های بازرگانی",
+          "از بین رفتن همه شهرها"
+        ],
+        "answer": 0,
+        "info": "آشنایی تدریجی ایرانیان با تعالیم اسلام در گسترش آن نقش داشت."
+      },
+      {
+        "q": "پس از فتح ایران، زبان و فرهنگ ایرانی چه وضعی پیدا کرد؟",
+        "options": [
+          "در تمدن اسلامی نقش مهمی یافت",
+          "به‌طور کامل ناپدید شد",
+          "هیچ اثری بر جای نگذاشت",
+          "همه مردم زبان دیگری را فراموش کردند"
+        ],
+        "answer": 0,
+        "info": "ایرانیان در شکل‌گیری و شکوفایی تمدن ایرانی ـ اسلامی سهم بزرگی داشتند."
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "title": "عصر طلایی فرهنگ و تمدن ایرانی – اسلامی",
+    "color": "#f87171",
+    "questions": [
+      {
+        "q": "در عصر طلایی تمدن ایرانی ـ اسلامی چه چیزی رونق گرفت؟",
+        "options": [
+          "علم، پزشکی، ریاضی و هنر",
+          "فقط جنگ‌های قبیله‌ای",
+          "بی‌سوادی",
+          "انزوای علمی"
+        ],
+        "answer": 0,
+        "info": "در این دوره دانشمندان در رشته‌های گوناگون پیشرفت‌های چشمگیری داشتند."
+      },
+      {
+        "q": "کدام دانشمند ایرانی در پزشکی شهرت فراوان داشت؟",
+        "options": [
+          "ابن‌سینا",
+          "فردوسی",
+          "خواجه نصیرالدین طوسی",
+          "ابوریحان بیرونی"
+        ],
+        "answer": 0,
+        "info": "ابن‌سینا از پزشکان و دانشمندان برجسته ایرانی بود."
+      },
+      {
+        "q": "یکی از جلوه‌های معماری ایرانی ـ اسلامی چیست؟",
+        "options": [
+          "مسجدها و بناهای دارای گنبد و کاشی‌کاری",
+          "ساختمان‌های بدون هنر",
+          "فقط دژهای چوبی",
+          "خانه‌های غارنشینی"
+        ],
+        "answer": 0,
+        "info": "مسجدها، گنبدها، ایوان‌ها و کاشی‌کاری‌ها از جلوه‌های این معماری‌اند."
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "title": "غزنویان، سلجوقیان و خوارزمشاهیان",
+    "color": "#fb923c",
+    "questions": [
+      {
+        "q": "پایتخت مشهور غزنویان کدام شهر بود؟",
+        "options": [
+          "غزنین",
+          "تبریز",
+          "شیراز",
+          "سمرقند"
+        ],
+        "answer": 0,
+        "info": "غزنین مرکز حکومت غزنویان بود."
+      },
+      {
+        "q": "سلجوقیان از کدام گروه قومی بودند؟",
+        "options": [
+          "ترکان غُز",
+          "یونانیان",
+          "رومیان",
+          "اعراب حجاز"
+        ],
+        "answer": 0,
+        "info": "سلجوقیان از ترکان غز بودند که به قدرت رسیدند."
+      },
+      {
+        "q": "آخرین حکومت مهم پیش از حمله مغول در این درس کدام است؟",
+        "options": [
+          "خوارزمشاهیان",
+          "صفویان",
+          "زندیه",
+          "سامانیان"
+        ],
+        "answer": 0,
+        "info": "خوارزمشاهیان در آستانه حمله مغول بر بخش‌هایی از ایران حکومت می‌کردند."
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "title": "میراث فرهنگی ایران در عصر سلجوقی",
+    "color": "#60a5fa",
+    "questions": [
+      {
+        "q": "کدام اثر در دوره سلجوقی رونق داشت؟",
+        "options": [
+          "معماری و هنرهای تزئینی",
+          "چاپ دیجیتال",
+          "راه‌آهن",
+          "هواپیما"
+        ],
+        "answer": 0,
+        "info": "معماری، کاشی‌کاری، گچ‌بری و هنرهای تزئینی در این دوره رشد کردند."
+      },
+      {
+        "q": "یکی از ویژگی‌های معماری مسجدهای ایرانی در این دوره چیست؟",
+        "options": [
+          "ایوان و گنبد",
+          "پنجره‌های شیشه‌ای صنعتی مدرن",
+          "سقف پلاستیکی",
+          "دیوارهای بدون تزیین در همه بناها"
+        ],
+        "answer": 0,
+        "info": "ایوان و گنبد از عناصر مهم معماری مسجدهای ایرانی‌اند."
+      },
+      {
+        "q": "چرا میراث فرهنگی دوره سلجوقی اهمیت دارد؟",
+        "options": [
+          "نشان‌دهنده پیشرفت هنر و معماری آن زمان است",
+          "فقط ابزار جنگی است",
+          "هیچ ارتباطی با تاریخ ندارد",
+          "همه آن‌ها آثار معاصرند"
+        ],
+        "answer": 0,
+        "info": "آثار باقی‌مانده شناختی از فرهنگ و هنر آن دوره به ما می‌دهند."
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "title": "حملهٔ چنگیز و تیمور به ایران",
+    "color": "#a3e635",
+    "questions": [
+      {
+        "q": "حمله چنگیزخان به ایران در کدام سده میلادی آغاز شد؟",
+        "options": [
+          "سده سیزدهم میلادی",
+          "سده هشتم میلادی",
+          "سده پانزدهم میلادی",
+          "سده هجدهم میلادی"
+        ],
+        "answer": 0,
+        "info": "حمله مغول به ایران در اوایل سده سیزدهم میلادی رخ داد."
+      },
+      {
+        "q": "یکی از پیامدهای حمله مغول به ایران چه بود؟",
+        "options": [
+          "ویرانی شهرها و آسیب به جمعیت و کشاورزی",
+          "گسترش فوری دانشگاه‌های نوین",
+          "پایان همه جنگ‌ها",
+          "افزایش ناگهانی جمعیت شهرها"
+        ],
+        "answer": 0,
+        "info": "حمله مغول خسارت‌های انسانی و اقتصادی گسترده‌ای به همراه داشت."
+      },
+      {
+        "q": "تیمور لنگ از کدام منطقه برخاست؟",
+        "options": [
+          "ماوراءالنهر",
+          "شبه‌جزیره عربستان",
+          "اروپای غربی",
+          "شمال آفریقا"
+        ],
+        "answer": 0,
+        "info": "تیمور از ماوراءالنهر برخاست و فتوحات گسترده‌ای انجام داد."
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "title": "پیروزی فرهنگ بر شمشیر",
+    "color": "#facc15",
+    "questions": [
+      {
+        "q": "منظور از پیروزی فرهنگ بر شمشیر چیست؟",
+        "options": [
+          "تأثیر فرهنگ و دانش ایران بر فرمانروایان مهاجم",
+          "پیروزی همیشگی جنگ بر دانش",
+          "از بین رفتن هنر",
+          "قطع ارتباط فرهنگی"
+        ],
+        "answer": 0,
+        "info": "فرهنگ و دانش ایرانی بر بسیاری از فرمانروایان مغول و تیموری اثر گذاشت."
+      },
+      {
+        "q": "کدام هنر در دوره ایلخانان و تیموریان مورد توجه بود؟",
+        "options": [
+          "معماری و نگارگری",
+          "عکاسی دیجیتال",
+          "سینمای ناطق",
+          "چاپ سه‌بعدی"
+        ],
+        "answer": 0,
+        "info": "معماری، کتاب‌آرایی و نگارگری در این دوره‌ها رونق داشت."
+      },
+      {
+        "q": "کدام شهر در دوره تیموری به مرکز مهم هنر و فرهنگ تبدیل شد؟",
+        "options": [
+          "هرات",
+          "رم",
+          "لندن",
+          "قاهره"
+        ],
+        "answer": 0,
+        "info": "هرات در دوره تیموری یکی از مراکز مهم فرهنگی و هنری بود."
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "title": "ویژگی‌های طبیعی آسیا",
+    "color": "#2dd4bf",
+    "questions": [
+      {
+        "q": "آسیا از نظر وسعت چه جایگاهی در میان قاره‌ها دارد؟",
+        "options": [
+          "بزرگ‌ترین قاره",
+          "کوچک‌ترین قاره",
+          "دومین قاره کوچک",
+          "هم‌اندازه اقیانوسیه"
+        ],
+        "answer": 0,
+        "info": "آسیا پهناورترین قاره جهان است."
+      },
+      {
+        "q": "رشته‌کوه هیمالیا در کدام قاره قرار دارد؟",
+        "options": [
+          "آسیا",
+          "آفریقا",
+          "اروپا",
+          "آمریکای جنوبی"
+        ],
+        "answer": 0,
+        "info": "هیمالیا در جنوب آسیا قرار دارد."
+      },
+      {
+        "q": "بلندترین قله جهان در کدام رشته‌کوه واقع شده است؟",
+        "options": [
+          "هیمالیا",
+          "آلپ",
+          "آند",
+          "اطلس"
+        ],
+        "answer": 0,
+        "info": "قله اورست در رشته‌کوه هیمالیا قرار دارد."
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "title": "ویژگی‌های انسانی و اقتصادی آسیا",
+    "color": "#818cf8",
+    "questions": [
+      {
+        "q": "آسیا از نظر جمعیت چه ویژگی‌ای دارد؟",
+        "options": [
+          "پرجمعیت‌ترین قاره جهان است",
+          "کم‌جمعیت‌ترین قاره است",
+          "جمعیت ندارد",
+          "جمعیت آن فقط در یک کشور است"
+        ],
+        "answer": 0,
+        "info": "بیش از نیمی از جمعیت جهان در آسیا زندگی می‌کنند."
+      },
+      {
+        "q": "کدام فعالیت اقتصادی در بخش‌هایی از آسیا اهمیت زیادی دارد؟",
+        "options": [
+          "کشاورزی و صنعت",
+          "فقط شکار",
+          "فقط ماهیگیری سنتی",
+          "هیچ فعالیت اقتصادی"
+        ],
+        "answer": 0,
+        "info": "کشاورزی، صنعت و خدمات در اقتصاد کشورهای آسیایی نقش دارند."
+      },
+      {
+        "q": "کدام عامل باعث تنوع جمعیت و فرهنگ در آسیا شده است؟",
+        "options": [
+          "گستردگی سرزمین و تفاوت‌های تاریخی و طبیعی",
+          "یکسان بودن آب‌وهوا",
+          "نبود مهاجرت",
+          "جمعیت بسیار کم"
+        ],
+        "answer": 0,
+        "info": "وسعت آسیا و تاریخ طولانی آن به تنوع فرهنگی و جمعیتی انجامیده است."
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "title": "ویژگی‌های منطقهٔ جنوب‌غربی آسیا",
+    "color": "#f472b6",
+    "questions": [
+      {
+        "q": "منطقه جنوب‌غربی آسیا در کدام موقعیت قرار دارد؟",
+        "options": [
+          "محل پیوند سه قاره آسیا، اروپا و آفریقا",
+          "در مرکز اقیانوس آرام",
+          "در جنوبگان",
+          "در شمال آمریکای شمالی"
+        ],
+        "answer": 0,
+        "info": "این منطقه در محل ارتباط سه قاره مهم قرار گرفته است."
+      },
+      {
+        "q": "کدام تنگه برای انتقال نفت منطقه اهمیت راهبردی دارد؟",
+        "options": [
+          "تنگه هرمز",
+          "تنگه برینگ",
+          "تنگه جبل‌الطارق",
+          "تنگه ماژلان"
+        ],
+        "answer": 0,
+        "info": "تنگه هرمز یکی از گذرگاه‌های مهم انتقال نفت جهان است."
+      },
+      {
+        "q": "یکی از ویژگی‌های آب‌وهوایی بخش‌های زیادی از جنوب‌غربی آسیا چیست؟",
+        "options": [
+          "خشکی و بارندگی کم",
+          "بارندگی فراوان در همه ماه‌ها",
+          "سرمای قطبی همیشگی",
+          "جنگل‌های انبوه استوایی در همه جا"
+        ],
+        "answer": 0,
+        "info": "بخش‌های گسترده‌ای از منطقه آب‌وهوای خشک و نیمه‌خشک دارند."
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "title": "ایران و منطقهٔ جنوب‌غربی آسیا",
+    "color": "#38bdf8",
+    "questions": [
+      {
+        "q": "ایران در کدام بخش آسیا قرار دارد؟",
+        "options": [
+          "جنوب‌غربی آسیا",
+          "شمال شرقی آسیا",
+          "جنوب شرقی آسیا",
+          "آسیای مرکزیِ شمالی"
+        ],
+        "answer": 0,
+        "info": "ایران در منطقه جنوب‌غربی آسیا واقع شده است."
+      },
+      {
+        "q": "کدام ویژگی به موقعیت ارتباطی ایران اهمیت می‌دهد؟",
+        "options": [
+          "قرار گرفتن میان دریای خزر و خلیج فارس و دریای عمان",
+          "نداشتن مرز زمینی",
+          "قرار گرفتن در قطب جنوب",
+          "دوری از همه راه‌های ارتباطی"
+        ],
+        "answer": 0,
+        "info": "موقعیت ایران در پیوند مسیرهای زمینی و دریایی اهمیت دارد."
+      },
+      {
+        "q": "کدام دو پهنه آبی در جنوب ایران قرار دارند؟",
+        "options": [
+          "خلیج فارس و دریای عمان",
+          "دریای خزر و دریای سیاه",
+          "دریای سرخ و مدیترانه",
+          "دریای بالتیک و شمال"
+        ],
+        "answer": 0,
+        "info": "خلیج فارس و دریای عمان در جنوب ایران قرار گرفته‌اند."
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "title": "ویژگی‌های طبیعی و انسانی اروپا",
+    "color": "#34d399",
+    "questions": [
+      {
+        "q": "اروپا از نظر وسعت در مقایسه با قاره‌های دیگر چه ویژگی‌ای دارد؟",
+        "options": [
+          "قاره‌ای نسبتاً کوچک",
+          "بزرگ‌ترین قاره",
+          "بزرگ‌تر از آسیا",
+          "هم‌اندازه آفریقا"
+        ],
+        "answer": 0,
+        "info": "اروپا از قاره‌های کوچک جهان به شمار می‌رود."
+      },
+      {
+        "q": "کدام رشته‌کوه در جنوب اروپا قرار دارد؟",
+        "options": [
+          "آلپ",
+          "هیمالیا",
+          "آند",
+          "راکی"
+        ],
+        "answer": 0,
+        "info": "رشته‌کوه آلپ در بخش جنوبی اروپا امتداد دارد."
+      },
+      {
+        "q": "کدام عامل در تراکم جمعیت اروپا نقش داشته است؟",
+        "options": [
+          "صنعت، خدمات و شهرنشینی",
+          "نبود راه و ارتباطات",
+          "نبود فعالیت اقتصادی",
+          "آب‌وهوای یکسان در همه مناطق"
+        ],
+        "answer": 0,
+        "info": "توسعه صنعت، خدمات و شبکه حمل‌ونقل در تمرکز جمعیت نقش دارد."
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "title": "ویژگی‌های طبیعی و انسانی افریقا",
+    "color": "#f59e0b",
+    "questions": [
+      {
+        "q": "بزرگ‌ترین بیابان گرم جهان در کدام قاره است؟",
+        "options": [
+          "آفریقا",
+          "اروپا",
+          "آمریکای جنوبی",
+          "اقیانوسیه"
+        ],
+        "answer": 0,
+        "info": "صحرای بزرگ آفریقا پهناورترین بیابان گرم جهان است."
+      },
+      {
+        "q": "خط استوا از کدام قاره می‌گذرد؟",
+        "options": [
+          "آفریقا",
+          "اروپا",
+          "قطب جنوب",
+          "آمریکای شمالی"
+        ],
+        "answer": 0,
+        "info": "خط استوا از بخش میانی آفریقا عبور می‌کند."
+      },
+      {
+        "q": "کدام رود از رودهای مهم آفریقاست؟",
+        "options": [
+          "نیل",
+          "دانوب",
+          "راین",
+          "ولگا"
+        ],
+        "answer": 0,
+        "info": "رود نیل از رودهای مهم و طولانی قاره آفریقاست."
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "title": "قارهٔ آمریکا",
+    "color": "#e879f9",
+    "questions": [
+      {
+        "q": "قاره آمریکا از چند بخش اصلی تشکیل شده است؟",
+        "options": [
+          "آمریکای شمالی و آمریکای جنوبی",
+          "اروپا و آسیا",
+          "آفریقا و اقیانوسیه",
+          "شمالگان و جنوبگان"
+        ],
+        "answer": 0,
+        "info": "قاره آمریکا به دو بخش شمالی و جنوبی تقسیم می‌شود."
+      },
+      {
+        "q": "رشته‌کوه آند در کدام بخش قاره آمریکا قرار دارد؟",
+        "options": [
+          "غرب آمریکای جنوبی",
+          "شرق آمریکای شمالی",
+          "شمال اروپا",
+          "مرکز آفریقا"
+        ],
+        "answer": 0,
+        "info": "رشته‌کوه آند در امتداد غرب آمریکای جنوبی کشیده شده است."
+      },
+      {
+        "q": "کدام رود بزرگ در آمریکای جنوبی جریان دارد؟",
+        "options": [
+          "آمازون",
+          "نیل",
+          "دانوب",
+          "گنگ"
+        ],
+        "answer": 0,
+        "info": "رود آمازون از رودهای پرآب و مهم آمریکای جنوبی است."
+      }
+    ]
+  },
+  {
+    "id": 24,
+    "title": "قارهٔ استرالیا و اقیانوسیه",
+    "color": "#f87171",
+    "questions": [
+      {
+        "q": "استرالیا از نظر وسعت چه جایگاهی دارد؟",
+        "options": [
+          "کوچک‌ترین قاره",
+          "بزرگ‌ترین قاره",
+          "دومین قاره بزرگ",
+          "هم‌اندازه آسیا"
+        ],
+        "answer": 0,
+        "info": "استرالیا کوچک‌ترین قاره جهان است."
+      },
+      {
+        "q": "اقیانوسیه شامل چه مناطقی است؟",
+        "options": [
+          "استرالیا، نیوزیلند و جزایر اقیانوس آرام",
+          "فقط اروپا",
+          "فقط آفریقا",
+          "آمریکای شمالی و جنوبی"
+        ],
+        "answer": 0,
+        "info": "اقیانوسیه شامل استرالیا و شمار زیادی جزیره در اقیانوس آرام است."
+      },
+      {
+        "q": "کدام جانور از جانوران شاخص استرالیاست؟",
+        "options": [
+          "کانگورو",
+          "ببر سیبری",
+          "شتر یک‌کوهانه",
+          "گورخر آفریقایی"
+        ],
+        "answer": 0,
+        "info": "کانگورو از جانوران بومی و شناخته‌شده استرالیاست."
+      }
+    ]
+  }
+];
+
+/* ============================================================
+   ۴) ناحیه‌بندی مرحله
+   ============================================================ */
+const ZONES = [
+  { start: 0, end: 1310 }, { start: 1310, end: 2510 },
+  { start: 2510, end: 3790 }, { start: 3790, end: 5110 },
+  { start: 5110, end: 6430 }, { start: 6430, end: 7710 },
+  { start: 7710, end: 8800 }
+];
+function zoneIndexAt(x) {
+  for (let i = 0; i < ZONES.length; i++) if (x >= ZONES[i].start && x < ZONES[i].end) return i;
+  return ZONES.length - 1;
+}
+
+/* ============================================================
+   ۵) وضعیت بازی
+   ============================================================ */
+const game = {
+  state: 'menu', score: 0, lives: 3, coins: 0,
+  questionsAnswered: 0, correctAnswers: 0,
+  camera: { x: 0 }, time: 0,
+  particles: [], popups: [],
+  checkpoint: 90, currentZone: 0,
+  banner: null, usedQuestions: {},
+  selectedLesson: 0,
+  needsBlockCleanup: false
+};
+
+
+const SAVE_KEY = 'marioSocialProgress_v2';
+const HERO_SKINS = [
+  { id:'classic', name:'قهرمان آبی', icon:'🧢', coat:['#38bdf8','#2563eb','#172554'], cap:['#fb7185','#be123c'], pack:'#7c3aed', desc:'لباس کلاسیک ماجراجو' },
+  { id:'emerald', name:'نگهبان زمردی', icon:'🛡️', coat:['#86efac','#059669','#064e3b'], cap:['#6ee7b7','#047857'], pack:'#0f766e', desc:'لباس سبز افسانه‌ای' },
+  { id:'royal', name:'شاهزاده طلایی', icon:'👑', coat:['#fde68a','#d97706','#78350f'], cap:['#facc15','#b45309'], pack:'#92400e', desc:'زره طلایی قهرمانان' },
+  { id:'shadow', name:'شبح سایه', icon:'🌑', coat:['#c4b5fd','#6d28d9','#2e1065'], cap:['#a78bfa','#4c1d95'], pack:'#312e81', desc:'پوست مرموز و کمیاب' }
+];
+function loadProgress(){
+  try { return Object.assign({bestScore:0,totalScore:0,games:0,correct:0,answered:0,completed:[],selectedSkin:'classic'},JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')); }
+  catch(e){ return {bestScore:0,totalScore:0,games:0,correct:0,answered:0,completed:[],selectedSkin:'classic'}; }
+}
+let profile = loadProgress();
+function saveProgress(){
+  profile.bestScore=Math.max(profile.bestScore||0,game.score||0);
+  profile.totalScore=(profile.totalScore||0); profile.correct=Math.max(profile.correct||0,0);
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(profile));}catch(e){}
+}
+function finishRun(won){
+  profile.games=(profile.games||0)+1;
+  profile.totalScore=(profile.totalScore||0)+game.score;
+  profile.correct=(profile.correct||0)+game.correctAnswers;
+  profile.answered=(profile.answered||0)+game.questionsAnswered;
+  if(won && !profile.completed.includes(game.selectedLesson)) profile.completed.push(game.selectedLesson);
+  saveProgress();
+}
+function currentSkin(){ return HERO_SKINS.find(x=>x.id===profile.selectedSkin) || HERO_SKINS[0]; }
+function openProgress(){
+  const completed=new Set(profile.completed||[]);
+  screenOverlay.innerHTML=`<div class="game-panel"><h2>📊 جدول پیشرفت قهرمان</h2>
+   <div class="stat-grid">
+    <div class="stat-card"><b>${toPersianDigits(profile.bestScore||0)}</b><span>بالاترین امتیاز</span></div>
+    <div class="stat-card"><b>${toPersianDigits(completed.size)} / ${toPersianDigits(LESSONS.length)}</b><span>درس‌های تکمیل‌شده</span></div>
+    <div class="stat-card"><b>${toPersianDigits(profile.correct||0)}</b><span>پاسخ‌های درست</span></div>
+    <div class="stat-card"><b>${toPersianDigits(profile.games||0)}</b><span>بازی انجام‌شده</span></div>
+    <div class="stat-card"><b>${toPersianDigits(profile.answered||0)}</b><span>کل پاسخ‌ها</span></div>
+    <div class="stat-card"><b>${toPersianDigits(profile.totalScore||0)}</b><span>امتیازهای جمع‌شده</span></div>
+   </div><h3 style="color:#7dd3fc;margin:17px 0 5px">پیشرفت درس‌ها</h3>
+   <div class="progress-track"><div class="progress-fill" style="width:${completed.size/LESSONS.length*100}%"></div></div>
+   ${LESSONS.map((l,i)=>`<div class="lesson-progress"><span>${toPersianDigits(i+1)}. ${l.title}</span><em>${completed.has(i)?'✓ تکمیل شد':'در انتظار'}</em></div>`).join('')}
+   <div class="panel-footer"><button class="panel-btn" id="panelBack">بازگشت</button></div></div>`;
+  document.getElementById('panelBack').onclick=showStartScreen;
+  screenOverlay.classList.remove('hidden');
+}
+function openSkins(){
+ const unlocked=(profile.bestScore||0)>=1500;
+ screenOverlay.innerHTML=`<div class="game-panel"><h2>🦸 گالری قهرمان‌ها</h2>
+ <div class="unlock-note">${unlocked?'✨ قفل شخصیت‌های ویژه باز شده است!':'🔒 برای باز کردن شخصیت‌های ویژه، باید حداقل ۱۵۰۰ امتیاز در یک بازی کسب کنی.'}<br>بالاترین امتیاز تو: <b>${toPersianDigits(profile.bestScore||0)}</b> از ۱۵۰۰</div>
+ <div class="skin-grid">${HERO_SKINS.map((skin,i)=>{const locked=i>0&&!unlocked;return `<div class="skin-card ${locked?'locked':''} ${profile.selectedSkin===skin.id?'active':''}" data-skin="${skin.id}"><div class="skin-avatar">${locked?'🔒':skin.icon}</div><b>${skin.name}</b><br><small>${locked?'نیازمند ۱۵۰۰ امتیاز':skin.desc}</small>${profile.selectedSkin===skin.id?'<br><small style="color:#86efac">انتخاب‌شده ✓</small>':''}</div>`}).join('')}</div>
+ <div class="panel-footer"><button class="panel-btn" id="skinBack">بازگشت</button></div></div>`;
+ document.querySelectorAll('.skin-card').forEach(card=>card.onclick=()=>{const id=card.dataset.skin;const index=HERO_SKINS.findIndex(x=>x.id===id);if(index>0&&(profile.bestScore||0)<1500)return;profile.selectedSkin=id;saveProgress();openSkins();});
+ document.getElementById('skinBack').onclick=showStartScreen;
+ screenOverlay.classList.remove('hidden');
+}
+
+let quizActive = false, quizAnswered = false;
+let currentQuestion = null, currentLesson = null, currentBlock = null;
+
+/* ============================================================
+   ۶) دنیای بازی
+   ============================================================ */
+const world = { solids: [], coins: [], enemies: [], flag: null, width: WORLD_W, gaps: [] };
+
+function buildLevel() {
+  world.solids.length = 0;
+  world.coins.length = 0;
+  world.enemies.length = 0;
+  world.gaps.length = 0;
+
+  // هر درس یک نقشهٔ مستقل و قابل تکرار دارد؛ انتخاب درس، چیدمان جهان را عوض می‌کند.
+  const lessonSeed = (game.selectedLesson || 0) + 1;
+  let seed = lessonSeed * 7919 + 104729;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const pick = arr => arr[Math.floor(rand() * arr.length)];
+  const G = GROUND_Y;
+  const brick = (x, y, n = 1) => {
+    for (let i = 0; i < n; i++) world.solids.push({ x: x + i * TILE, y, w: TILE, h: TILE, kind: 'brick' });
+  };
+  // محل بلوک‌های سؤال پس از ساخت کامل نقشه تعیین می‌شود تا مسیر برخوردشان بررسی شود.
+  const pendingQuestionBlocks = [];
+  const qblock = (x, y) => pendingQuestionBlocks.push({ x, y });
+  const platform = (x, y, w) => world.solids.push({ x, y, w, h: 22, kind: 'platform' });
+  const coin = (x, y) => world.coins.push({ x, y, r: 13, taken: false, phase: rand() * Math.PI * 2 });
+  const coinArc = (x, y, n, dx = 42) => {
+    for (let i = 0; i < n; i++) coin(x + i * dx, y - Math.sin((i / Math.max(1, n - 1)) * Math.PI) * 28);
+  };
+  const enemy = (x, y, type = 'goomba', zone = 0) => {
+    const cfg = {
+      goomba: { w: 40, h: 40, speed: 1.7, stompable: true },
+      koopa:  { w: 42, h: 48, speed: 2.6, stompable: true },
+      spiky:  { w: 40, h: 40, speed: 1.2, stompable: false },
+      flyer:  { w: 44, h: 32, speed: 2.2, stompable: true, flying: true },
+      jumper: { w: 40, h: 40, speed: 1.4, stompable: true, jumping: true }
+    }[type];
+    world.enemies.push({
+      x, y, w: cfg.w, h: cfg.h, type, vx: -cfg.speed, vy: 0, alive: true, squashTimer: 0,
+      animPhase: rand() * 10, stompable: cfg.stompable, flying: !!cfg.flying,
+      jumping: !!cfg.jumping, baseY: y, phase: rand() * Math.PI * 2, onGround: false,
+      jumpTimer: 45 + rand() * 65,
+      patrolMin: Math.max(20, x - (150 + zone * 8)), patrolMax: Math.min(WORLD_W - 20, x + (190 + zone * 9))
+    });
+  };
+
+  // هشت ناحیه با فاصله‌های زمینی متفاوت و سکوها/بلوک‌های جابه‌جا شده
+  // نقشه برای هر درس با seed مخصوص خودش ساخته می‌شود.
+  const zoneWidth = WORLD_W / 8;
+  for (let z = 0; z < 8; z++) {
+    const left = Math.round(z * zoneWidth);
+    const right = Math.round((z + 1) * zoneWidth);
+    const gapCenter = left + 500 + Math.round((rand() - .5) * 210);
+    const gapWidth = 76 + Math.floor(rand() * 48);
+    const gapStart = Math.max(left + 390, gapCenter - gapWidth / 2);
+    const gapEnd = Math.min(right - 280, gapCenter + gapWidth / 2);
+    world.solids.push({ x: left, y: G, w: gapStart - left, h: GAME_H - G + 60, kind: 'ground' });
+    world.solids.push({ x: gapEnd, y: G, w: right - gapEnd, h: GAME_H - G + 60, kind: 'ground' });
+    world.gaps.push({ x: gapStart, w: gapEnd - gapStart });
+
+    const usableX = left + 170;
+    const pattern = (z + lessonSeed) % 5;
+    const p1x = usableX + 80 + Math.floor(rand() * 150);
+    const p1y = G - pick([62, 78, 94, 110]);
+    const p1w = pick([112, 144, 176, 208]);
+    platform(p1x, p1y, p1w);
+    if (pattern === 0 || pattern === 3) platform(p1x + p1w + 42, p1y - 34, 105 + Math.floor(rand() * 50));
+    if (pattern === 1 || pattern === 4) platform(p1x + p1w + 72, G - 58, 130);
+
+    const blockY = G - pick([142, 158, 174]);
+    const blockX = left + 330 + Math.floor(rand() * 250);
+    if (pattern === 0) { qblock(blockX, blockY); brick(blockX + 96, blockY, 2); qblock(blockX + 192, blockY); }
+    else if (pattern === 1) { brick(blockX, blockY, 3); qblock(blockX + 48, blockY - 36); qblock(blockX + 192, blockY); }
+    else if (pattern === 2) { qblock(blockX, blockY); qblock(blockX + 144, blockY - 36); brick(blockX + 240, blockY, 2); }
+    else if (pattern === 3) { brick(blockX, blockY, 2); qblock(blockX + 96, blockY); brick(blockX + 192, blockY - 36, 2); }
+    else { qblock(blockX, blockY - 36); brick(blockX + 48, blockY, 3); qblock(blockX + 240, blockY); }
+
+    coinArc(p1x + 12, p1y - 38, 3 + Math.floor(rand() * 3), 38);
+    coinArc(blockX + 12, blockY - 48, 3, 44);
+    if (pattern % 2 === 0) {
+      const trailX = Math.min(right - 230, gapStart - 175);
+      coinArc(trailX, G - 92, 4, 38);
+    } else {
+      for (let c = 0; c < 3; c++) coin(left + 760 + c * 46, G - 65 - (c % 2) * 24);
+    }
+
+    const enemyTypes = ['goomba', 'koopa', 'jumper', 'spiky', 'flyer'];
+    const count = 2 + Math.floor(rand() * 2);
+    for (let e = 0; e < count; e++) {
+      const ex = left + 650 + e * 135 + Math.floor(rand() * 75);
+      if (ex > gapStart - 70 && ex < gapEnd + 70) continue;
+      const type = (z < 2 && lessonSeed === 1) ? pick(['goomba', 'goomba', 'koopa']) : pick(enemyTypes.slice(0, Math.min(5, 2 + Math.floor((lessonSeed + z) / 3))));
+      enemy(ex, type === 'flyer' ? G - 190 - Math.floor(rand() * 45) : G - (type === 'koopa' ? 48 : 40), type, z);
+    }
+  }
+
+  // جانمایی نهایی بلوک‌های سؤال پس از ساخته‌شدن تمام زمین‌ها، سکوها و آجرها.
+  // هر بلوک باید از روی زمین قابل‌پرش باشد و مسیر سر بازیکن تا زیر آن آزاد بماند.
+  const placedQuestionBlocks = [];
+  const zoneWidthForQuestions = WORLD_W / 8;
+
+  function questionSpotIsReachable(x, y) {
+    const playerW = 34, playerH = 46;
+    const playerLeft = x + (TILE - playerW) / 2;
+    const playerRight = playerLeft + playerW;
+    const blockBottom = y + TILE;
+
+    // بلوک سؤال نباید با سکو، آجر یا بلوک دیگری هم‌پوشانی داشته باشد.
+    const blockOverlap = world.solids.some(s =>
+      s.kind !== 'ground' && !s.removed &&
+      x < s.x + s.w && x + TILE > s.x &&
+      y < s.y + s.h && y + TILE > s.y
+    );
+    if (blockOverlap) return false;
+
+    // بازیکن باید دقیقاً زیر بلوک روی زمین پیوسته بایستد، نه روی شکاف.
+    const supportedByGround = world.solids.some(s =>
+      s.kind === 'ground' &&
+      playerLeft >= s.x + 3 && playerRight <= s.x + s.w - 3 &&
+      G >= s.y && G <= s.y + s.h
+    );
+    if (!supportedByGround) return false;
+
+    // مسیر پرش از بالای سر بازیکن تا زیر بلوک باید کاملاً خالی باشد.
+    // پرش بازی حدود ۱۳۹ پیکسل ارتفاع دارد؛ این بازه با حاشیهٔ امن انتخاب شده است.
+    const laneTop = blockBottom;
+    const laneBottom = G - playerH;
+    const blockedLane = world.solids.some(s => {
+      if (s.kind === 'ground' || s.removed) return false;
+      const horizontal = playerLeft < s.x + s.w && playerRight > s.x;
+      const vertical = laneTop < s.y + s.h && laneBottom > s.y;
+      return horizontal && vertical;
+    });
+    if (blockedLane) return false;
+
+    // فاصلهٔ کافی از بلوک سؤال قبلی تا بازیکن بتواند زیر هرکدام قرار بگیرد.
+    if (placedQuestionBlocks.some(q =>
+      Math.abs((q.x + TILE / 2) - (x + TILE / 2)) < TILE + 24 &&
+      Math.abs(q.y - y) < TILE
+    )) return false;
+
+    return true;
+  }
+
+  for (const request of pendingQuestionBlocks) {
+    const zoneIndex = Math.max(0, Math.min(7, Math.floor(request.x / zoneWidthForQuestions)));
+    const zoneLeft = Math.max(72, Math.round(zoneIndex * zoneWidthForQuestions) + 72);
+    const zoneRight = Math.min(WORLD_W - TILE - 72,
+      Math.round((zoneIndex + 1) * zoneWidthForQuestions) - TILE - 72);
+
+    // تنوع ارتفاع حفظ می‌شود، اما همهٔ ارتفاع‌ها در محدودهٔ پرش معمول بازی هستند.
+    const desiredY = Math.max(G - 170, Math.min(G - 140, request.y));
+    const heights = [desiredY, G - 150, G - 160, G - 145, G - 170, G - 140];
+
+    let chosen = null;
+    // جست‌وجو از نزدیک‌ترین نقطه به محل اولیه به سمت اطراف، با گام کوچک.
+    const xs = [];
+    for (let x = zoneLeft; x <= zoneRight; x += 12) xs.push(x);
+    xs.sort((a, b) => Math.abs(a - request.x) - Math.abs(b - request.x));
+
+    for (const y of heights) {
+      for (const x of xs) {
+        if (Math.abs(x - request.x) > 360) continue;
+        if (questionSpotIsReachable(x, y)) {
+          chosen = { x, y };
+          break;
+        }
+      }
+      if (chosen) break;
+    }
+
+    // اگر فضای مناسب در همان ناحیه پیدا نشد، در نزدیک‌ترین ناحیهٔ مجاور
+    // نیز جست‌وجو می‌کنیم تا هیچ بلوکی در محل غیرقابل‌دسترس باقی نماند.
+    if (!chosen) {
+      const allXs = [];
+      for (let x = 72; x <= WORLD_W - TILE - 72; x += 12) allXs.push(x);
+      allXs.sort((a, b) => Math.abs(a - request.x) - Math.abs(b - request.x));
+      for (const y of heights) {
+        for (const x of allXs) {
+          if (questionSpotIsReachable(x, y)) {
+            chosen = { x, y };
+            break;
+          }
+        }
+        if (chosen) break;
+      }
+    }
+
+    if (chosen) {
+      world.solids.push({
+        x: chosen.x, y: chosen.y, w: TILE, h: TILE,
+        kind: 'question', removed: false, bump: 0
+      });
+      placedQuestionBlocks.push(chosen);
+    }
+  }
+
+  world.flag = { x: WORLD_W - 200, y: G - 300, w: 20, h: 300 };
+}
+
+/* ============================================================
+   ۷) بازیکن
+   ============================================================ */
+const player = {
+  x: 90, y: GROUND_Y - 46, w: 34, h: 46,
+  vx: 0, vy: 0, onGround: false, facing: 1,
+  animTimer: 0, invulnerable: 0, jumpHeld: false
+};
+
+function respawn() {
+  player.x = game.checkpoint;
+  player.y = GROUND_Y - player.h;
+  player.vx = 0; player.vy = 0;
+  player.onGround = false; player.facing = 1;
+  player.invulnerable = 90;
+  game.camera.x = clamp(player.x - GAME_W * 0.42, 0, world.width - GAME_W);
+}
+
+/* ============================================================
+   ۸) کمکی
+   ============================================================ */
+function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function circleRect(cx, cy, r, rx, ry, rw, rh) {
+  const nx = clamp(cx, rx, rx + rw), ny = clamp(cy, ry, ry + rh);
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy <= r * r;
+}
+function clamp(v, min, max) { return v < min ? min : (v > max ? max : v); }
+
+/* ============================================================
+   ۹) به‌روزرسانی بازیکن
+   ============================================================ */
+function updatePlayer(dt) {
+  let dir = 0;
+  if (keys.left) dir -= 1;
+  if (keys.right) dir += 1;
+
+  if (dir !== 0) {
+    player.vx += dir * MOVE_ACCEL * dt;
+    player.facing = dir;
+  } else {
+    player.vx *= Math.pow(player.onGround ? GROUND_FRICTION : AIR_FRICTION, dt);
+    if (Math.abs(player.vx) < 0.08) player.vx = 0;
+  }
+  player.vx = clamp(player.vx, -MAX_RUN_SPEED, MAX_RUN_SPEED);
+
+  if (keys.jump && player.onGround && !player.jumpHeld) {
+    player.vy = JUMP_VELOCITY;
+    player.onGround = false;
+    player.jumpHeld = true;
+    spawnDust(player.x + player.w / 2, player.y + player.h);
+    playBeep(520, 0.08, 'square', 0.05);
+  }
+  if (!keys.jump) player.jumpHeld = false;
+
+  player.vy += GRAVITY * dt;
+  if (player.vy > MAX_FALL_SPEED) player.vy = MAX_FALL_SPEED;
+
+  player.x += player.vx * dt;
+  for (const s of world.solids) {
+    if (s.removed) continue;
+    if (!overlaps(player, s)) continue;
+    if (player.vx > 0) { player.x = s.x - player.w; player.vx = 0; }
+    else if (player.vx < 0) { player.x = s.x + s.w; player.vx = 0; }
+  }
+
+  player.onGround = false;
+  player.y += player.vy * dt;
+  for (const s of world.solids) {
+    if (s.removed) continue;
+    if (!overlaps(player, s)) continue;
+    if (player.vy > 0) {
+      player.y = s.y - player.h; player.vy = 0; player.onGround = true;
+    } else if (player.vy < 0) {
+      player.y = s.y + s.h; player.vy = 0.5;
+      if (s.kind === 'question' && !s.removed) hitQuestionBlock(s);
+      else if (s.kind === 'brick') {
+        spawnBrickParticles(s.x + s.w / 2, s.y + s.h / 2);
+        playBeep(180, 0.06, 'square', 0.04);
+      }
+    }
+  }
+
+  if (player.y > GAME_H + 120) loseLife();
+  if (player.x < 0) { player.x = 0; player.vx = 0; }
+  if (player.x + player.w > world.width) { player.x = world.width - player.w; player.vx = 0; }
+
+  if (player.invulnerable > 0) player.invulnerable -= dt;
+  player.animTimer += dt * Math.abs(player.vx) * 0.35;
+
+  for (const c of world.coins) {
+    if (c.taken) continue;
+    if (circleRect(c.x, c.y, c.r + 3, player.x, player.y, player.w, player.h)) {
+      c.taken = true; game.coins++; game.score += 50;
+      addPopup(c.x, c.y, '+۵۰', '#ffd24a');
+      playBeep(880, 0.07, 'sine', 0.05);
+    }
+  }
+
+  const zi = zoneIndexAt(player.x);
+  if (zi !== game.currentZone) {
+    game.currentZone = zi;
+    game.checkpoint = Math.max(game.checkpoint, ZONES[zi].start + 60);
+    showZoneBanner(zi);
+  }
+
+  if (world.flag && overlaps(player, world.flag)) winGame();
+
+  const targetCam = player.x + player.w / 2 - GAME_W * 0.42;
+  game.camera.x += (targetCam - game.camera.x) * 0.12 * dt;
+  game.camera.x = clamp(game.camera.x, 0, world.width - GAME_W);
+}
+
+/* ============================================================
+   ۱۰) دشمنان
+   ============================================================ */
+function updateEnemies(dt) {
+  for (const e of world.enemies) {
+    if (!e.alive) { if (e.squashTimer > 0) e.squashTimer -= dt; continue; }
+
+    if (e.flying) {
+      e.phase += dt * 0.12;
+      e.x += e.vx * dt;
+      e.y = e.baseY + Math.sin(e.phase) * 30;
+      if (e.x < e.patrolMin) { e.x = e.patrolMin; e.vx = Math.abs(e.vx); }
+      if (e.x + e.w > e.patrolMax) { e.x = e.patrolMax - e.w; e.vx = -Math.abs(e.vx); }
+    } else {
+      e.vy += GRAVITY * dt;
+      if (e.vy > MAX_FALL_SPEED) e.vy = MAX_FALL_SPEED;
+      e.x += e.vx * dt;
+      for (const s of world.solids) {
+        if (s.removed) continue;
+        if (!overlaps(e, s)) continue;
+        if (e.vx > 0) { e.x = s.x - e.w; e.vx = -Math.abs(e.vx); }
+        else if (e.vx < 0) { e.x = s.x + s.w; e.vx = Math.abs(e.vx); }
+      }
+      e.y += e.vy * dt;
+      e.onGround = false;
+      for (const s of world.solids) {
+        if (s.removed) continue;
+        if (!overlaps(e, s)) continue;
+        if (e.vy > 0) { e.y = s.y - e.h; e.vy = 0; e.onGround = true; }
+        else if (e.vy < 0) { e.y = s.y + s.h; e.vy = 0; }
+      }
+      if (e.jumping && e.onGround) {
+        e.jumpTimer -= dt;
+        if (e.jumpTimer <= 0) { e.vy = -13; e.onGround = false; e.jumpTimer = 80 + Math.random() * 60; }
+      }
+      if (e.y > GAME_H + 100) { e.alive = false; continue; }
+      if (e.x < e.patrolMin) { e.x = e.patrolMin; e.vx = Math.abs(e.vx); }
+      if (e.x + e.w > e.patrolMax) { e.x = e.patrolMax - e.w; e.vx = -Math.abs(e.vx); }
+    }
+
+    if (player.invulnerable <= 0 && overlaps(player, e)) {
+      const stomping = player.vy > 0 && (player.y + player.h) - e.y < 26;
+      if (stomping && e.stompable) {
+        e.alive = false; e.squashTimer = 30;
+        player.vy = -11;
+        game.score += 100;
+        addPopup(e.x + e.w / 2, e.y, '+۱۰۰', '#8fff9f');
+        playBeep(320, 0.09, 'square', 0.05);
+      } else {
+        loseLife();
+      }
+    }
+  }
+}
+
+/* ============================================================
+   ۱۱) رویدادها
+   ============================================================ */
+function loseLife() {
+  game.lives--;
+  if (game.lives <= 0) finishRun(false);
+  playBeep(200, 0.25, 'sawtooth', 0.07);
+  if (game.lives <= 0) {
+    game.state = 'gameover';
+    screenOverlay.innerHTML = `
+      <h1 style="color:#ff5470">بازی تمام شد!</h1>
+      <p>
+        درس انتخابی: <b style="color:#8fd3ff">${LESSONS[game.selectedLesson].title}</b><br>
+        امتیاز نهایی: <b style="color:#ffd24a">${game.score}</b><br>
+        سکه‌ها: <b style="color:#ffd24a">${game.coins}</b><br>
+        پاسخ درست: <b style="color:#8fff9f">${game.correctAnswers}</b> از
+        <b style="color:#8fd3ff">${game.questionsAnswered}</b> سؤال
+      </p>
+      <div>
+        <button class="restart-btn" onclick="restartSameLesson()">تلاش دوباره</button>
+        <button class="restart-btn secondary" onclick="showStartScreen()">انتخاب درس دیگر</button>
+      </div>`;
+    screenOverlay.classList.remove('hidden');
+  } else {
+    respawn();
+  }
+}
+
+function winGame() {
+  game.state = 'win';
+  finishRun(true);
+  playBeep(660, 0.12, 'sine', 0.06);
+  setTimeout(() => playBeep(880, 0.2, 'sine', 0.06), 130);
+  screenOverlay.innerHTML = `
+    <h1>🏁 مرحله را تمام کردی! 🏁</h1>
+    <p>
+      درس انتخابی: <b style="color:#8fd3ff">${LESSONS[game.selectedLesson].title}</b><br>
+      امتیاز نهایی: <b style="color:#ffd24a">${game.score}</b><br>
+      سکه‌ها: <b style="color:#ffd24a">${game.coins}</b><br>
+      پاسخ درست: <b style="color:#8fff9f">${game.correctAnswers}</b> از
+      <b style="color:#8fd3ff">${game.questionsAnswered}</b> سؤال
+    </p>
+    <div>
+      <button class="restart-btn" onclick="restartSameLesson()">بازی دوباره</button>
+      <button class="restart-btn secondary" onclick="showStartScreen()">انتخاب درس دیگر</button>
+    </div>`;
+  screenOverlay.classList.remove('hidden');
+}
+
+function restartSameLesson() { hideScreen(); resetGame(); }
+
+/* ============================================================
+   ۱۲) ذرات
+   ============================================================ */
+function spawnDust(x, y) {
+  for (let i = 0; i < 6; i++) game.particles.push({
+    x, y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3,
+    life: 22, maxLife: 22, color: '#c9d8e8', size: 4 + Math.random() * 4
+  });
+}
+function spawnBrickParticles(x, y) {
+  for (let i = 0; i < 8; i++) game.particles.push({
+    x, y, vx: (Math.random() - 0.5) * 7, vy: -Math.random() * 6 - 1,
+    life: 30, maxLife: 30, color: '#b5651d', size: 5 + Math.random() * 5
+  });
+}
+function spawnCoinPop(x, y) {
+  game.particles.push({ x, y, vx: 0, vy: -9, life: 40, maxLife: 40, color: '#ffd24a', size: 14, isCoin: true });
+}
+function addPopup(x, y, text, color) { game.popups.push({ x, y, text, color, life: 55, maxLife: 55 }); }
+
+function updateEffects(dt) {
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 0.42 * dt; p.life -= dt;
+    if (p.life <= 0) game.particles.splice(i, 1);
+  }
+  for (let i = game.popups.length - 1; i >= 0; i--) {
+    const p = game.popups[i];
+    p.y -= 0.85 * dt; p.life -= dt;
+    if (p.life <= 0) game.popups.splice(i, 1);
+  }
+  for (const c of world.coins) c.phase += 0.09 * dt;
+  if (game.banner) { game.banner.timer -= dt; if (game.banner.timer <= 0) game.banner = null; }
+}
+
+/* ============================================================
+   ۱۳) آزمون
+   ============================================================ */
+const quizOverlay = document.getElementById('quizOverlay');
+const qTextEl = document.getElementById('qText');
+const qOptionsEl = document.getElementById('qOptions');
+const qFeedbackEl = document.getElementById('qFeedback');
+const qContinueEl = document.getElementById('qContinue');
+const qProgressEl = document.getElementById('qProgress');
+const qTagEl = document.getElementById('qTag');
+const touchControls = document.getElementById('touchControls');
+
+function pickQuestionForLesson(lessonIndex) {
+  const lesson = LESSONS[lessonIndex];
+  let used = game.usedQuestions[lessonIndex];
+  if (!used) {
+    let saved=[]; try { saved=JSON.parse(localStorage.getItem('marioUsedQuestions_v24_'+lessonIndex)||'[]'); } catch(e) {}
+    used = new Set(saved.filter(i => Number.isInteger(i) && i >= 0 && i < lesson.questions.length));
+    game.usedQuestions[lessonIndex] = used;
+  }
+  if (used.size >= lesson.questions.length) { used.clear(); try { localStorage.removeItem('marioUsedQuestions_v24_'+lessonIndex); } catch(e) {} }
+  const available = [];
+  for (let i = 0; i < lesson.questions.length; i++) if (!used.has(i)) available.push(i);
+  const idx = available[Math.floor(Math.random() * available.length)];
+  used.add(idx);
+  try { localStorage.setItem('marioUsedQuestions_v24_'+lessonIndex, JSON.stringify([...used])); } catch(e) {}
+  const qNum = used.size;
+
+  const raw = lesson.questions[idx];
+  const arr = raw.options.map((opt, i) => ({ opt, correct: i === raw.answer }));
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return {
+    q: raw.q, options: arr.map(a => a.opt),
+    answer: arr.findIndex(a => a.correct), info: raw.info,
+    questionNumber: qNum, totalQuestions: lesson.questions.length
+  };
+}
+
+function hitQuestionBlock(block) {
+  block.removed = true;
+  game.needsBlockCleanup = true;
+  spawnCoinPop(block.x + block.w / 2, block.y - 6);
+  playBeep(760, 0.09, 'square', 0.05);
+  openQuiz(block);
+}
+
+function openQuiz(block) {
+  currentBlock = block;
+  quizActive = true; quizAnswered = false;
+  game.state = 'quiz';
+
+  // پاک کردن ورودی‌ها تا ماریو بعد از بستن آزمون حرکت نکند
+  for (const k in keys) keys[k] = false;
+  touchControls.classList.add('disabled');
+
+  const lesson = LESSONS[game.selectedLesson];
+  currentLesson = lesson;
+  currentQuestion = pickQuestionForLesson(game.selectedLesson);
+
+  qTagEl.textContent = `درس ${toPersianDigits(lesson.id)}: ${lesson.title}`;
+  qTagEl.style.background = lesson.color;
+  qTagEl.style.boxShadow = `0 0 16px ${lesson.color}88`;
+  qProgressEl.textContent = `سؤال ${toPersianDigits(currentQuestion.questionNumber)} از ${toPersianDigits(currentQuestion.totalQuestions)}`;
+  qTextEl.textContent = currentQuestion.q;
+
+  qOptionsEl.innerHTML = '';
+  currentQuestion.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="num-key">${toPersianDigits(i + 1)}</span>${opt}`;
+    btn.addEventListener('click', () => answerQuestion(i));
+    qOptionsEl.appendChild(btn);
+  });
+
+  qFeedbackEl.className = 'quiz-feedback';
+  qFeedbackEl.textContent = '';
+  qContinueEl.className = 'quiz-continue';
+  quizOverlay.classList.add('active');
+}
+
+function answerQuestion(selectedIndex) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  game.questionsAnswered++;
+
+  const buttons = qOptionsEl.querySelectorAll('.opt-btn');
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if (i === currentQuestion.answer) b.classList.add('correct');
+    if (i === selectedIndex && i !== currentQuestion.answer) b.classList.add('wrong');
+  });
+
+  const isCorrect = selectedIndex === currentQuestion.answer;
+  if (isCorrect) {
+    game.correctAnswers++; game.score += 200; game.coins++;
+    profile.bestScore=Math.max(profile.bestScore||0,game.score); saveProgress();
+    addPopup(player.x + player.w / 2, player.y - 20, '+۲۰۰', '#8fff9f');
+    playBeep(920, 0.1, 'sine', 0.06);
+    setTimeout(() => playBeep(1180, 0.14, 'sine', 0.06), 110);
+    qFeedbackEl.textContent = '✅ آفرین! پاسخ درست بود. +۲۰۰ امتیاز و یک سکه';
+    qFeedbackEl.style.color = '#8fff9f';
+  } else {
+    playBeep(180, 0.22, 'sawtooth', 0.06);
+    qFeedbackEl.textContent = '❌ پاسخ درست: ' + currentQuestion.options[currentQuestion.answer];
+    qFeedbackEl.style.color = '#ff8fa3';
+  }
+  if (currentQuestion.info) qFeedbackEl.textContent += ' — ' + currentQuestion.info;
+  qFeedbackEl.classList.add('show');
+  qContinueEl.classList.add('show');
+  qContinueEl.focus();
+}
+
+function closeQuiz() {
+  quizOverlay.classList.remove('active');
+  quizActive = false; quizAnswered = false;
+  currentBlock = null;
+  game.state = 'playing';
+  touchControls.classList.remove('disabled');
+  for (const k in keys) keys[k] = false;
+}
+
+qContinueEl.addEventListener('click', closeQuiz);
+
+/* ============================================================
+   ۱۴) اعداد فارسی
+   ============================================================ */
+const PERSIAN_DIGITS = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+function toPersianDigits(n) { return String(n).replace(/\d/g, d => PERSIAN_DIGITS[parseInt(d, 10)]); }
+
+/* ============================================================
+   ۱۵) صدا
+   ============================================================ */
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; } }
+}
+function playBeep(freq, duration, type = 'square', volume = 0.05) {
+  if (!audioCtx) return;
+  try {
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch (e) {}
+}
+
+/* ============================================================
+   ۱۶) رندر
+   ============================================================ */
+function render() {
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, GAME_H);
+  skyGrad.addColorStop(0, '#1a4b8c');
+  skyGrad.addColorStop(0.45, '#4a9fe0');
+  skyGrad.addColorStop(1, '#a8dcf7');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, GAME_W, GAME_H);
+
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  const sunX = 780 - game.camera.x * 0.02, sunY = 90;
+  const sunGrad = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 90);
+  sunGrad.addColorStop(0, 'rgba(255, 240, 160, 1)');
+  sunGrad.addColorStop(1, 'rgba(255, 240, 160, 0)');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath(); ctx.arc(sunX, sunY, 90, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  drawClouds(); drawHills();
+
+  ctx.save();
+  ctx.translate(-Math.round(game.camera.x), 0);
+  drawSolids(); drawCoins(); drawEnemies(); drawFlag();
+  drawPlayer(); drawParticles(); drawPopups();
+  ctx.restore();
+
+  drawHUD(); drawBanner();
+}
+
+function drawClouds() {
+  const offset = game.camera.x * 0.15;
+  const clouds = [
+    { x: 200, y: 90, s: 1.0 }, { x: 620, y: 60, s: 0.8 }, { x: 1100, y: 120, s: 1.2 },
+    { x: 1600, y: 70, s: 0.9 }, { x: 2100, y: 110, s: 1.1 }, { x: 2700, y: 80, s: 1.0 },
+    { x: 3300, y: 130, s: 0.85 }, { x: 3900, y: 70, s: 1.15 }, { x: 4600, y: 100, s: 1.0 },
+    { x: 5300, y: 75, s: 0.95 }, { x: 6000, y: 115, s: 1.05 }, { x: 6700, y: 85, s: 1.0 },
+    { x: 7400, y: 95, s: 1.05 }, { x: 8100, y: 70, s: 1.0 }
+  ];
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  for (const c of clouds) {
+    let cx = c.x - offset;
+    const span = 8600;
+    while (cx < -300) cx += span;
+    while (cx > GAME_W + 300) cx -= span;
+    ctx.beginPath();
+    ctx.arc(cx, c.y, 32 * c.s, 0, Math.PI * 2);
+    ctx.arc(cx + 38 * c.s, c.y - 14 * c.s, 40 * c.s, 0, Math.PI * 2);
+    ctx.arc(cx + 82 * c.s, c.y, 30 * c.s, 0, Math.PI * 2);
+    ctx.arc(cx + 42 * c.s, c.y + 12 * c.s, 30 * c.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function drawHills() {
+  const offset = game.camera.x * 0.4;
+  ctx.fillStyle = '#2e7d4f';
+  for (let i = 0; i < 22; i++) {
+    const baseX = i * 620 - offset;
+    if (baseX > GAME_W + 400 || baseX < -700) continue;
+    ctx.beginPath();
+    ctx.moveTo(baseX - 300, GROUND_Y + 40);
+    ctx.quadraticCurveTo(baseX, GROUND_Y - 230, baseX + 300, GROUND_Y + 40);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#3f9b63';
+  for (let i = 0; i < 26; i++) {
+    const baseX = i * 470 - offset * 1.25 + 200;
+    if (baseX > GAME_W + 400 || baseX < -500) continue;
+    ctx.beginPath();
+    ctx.moveTo(baseX - 220, GROUND_Y + 40);
+    ctx.quadraticCurveTo(baseX, GROUND_Y - 160, baseX + 220, GROUND_Y + 40);
+    ctx.fill();
+  }
+}
+
+function drawSolids() {
+  for (const s of world.solids) {
+    if (s.removed) continue;
+    if (s.x + s.w < game.camera.x - 80) continue;
+    if (s.x > game.camera.x + GAME_W + 80) continue;
+    const bumpOffset = s.bump ? -Math.sin((s.bump / 14) * Math.PI) * 10 : 0;
+    if (s.kind === 'ground') drawGround(s);
+    else if (s.kind === 'brick') drawBrick(s, bumpOffset);
+    else if (s.kind === 'question') drawQuestionBlock(s, bumpOffset);
+    else if (s.kind === 'platform') drawPlatform(s);
+  }
+}
+
+function drawGround(s) {
+  const grad = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+  grad.addColorStop(0, '#7a5230'); grad.addColorStop(1, '#4a3018');
+  ctx.fillStyle = grad; ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.fillStyle = '#4caf50'; ctx.fillRect(s.x, s.y, s.w, 14);
+  ctx.fillStyle = '#66d16b'; ctx.fillRect(s.x, s.y, s.w, 6);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  for (let x = s.x; x < s.x + s.w; x += 44)
+    for (let y = s.y + 24; y < s.y + s.h; y += 44)
+      ctx.fillRect(x + ((y / 44) % 2) * 20, y, 16, 12);
+}
+
+function drawBrick(s, bump) {
+  ctx.save(); ctx.translate(0, bump);
+  const grad = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+  grad.addColorStop(0, '#c8763a'); grad.addColorStop(1, '#8f4a1c');
+  ctx.fillStyle = grad; ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(s.x, s.y + s.h / 2); ctx.lineTo(s.x + s.w, s.y + s.h / 2);
+  ctx.moveTo(s.x + s.w / 2, s.y); ctx.lineTo(s.x + s.w / 2, s.y + s.h / 2);
+  ctx.moveTo(s.x + s.w / 4, s.y + s.h / 2); ctx.lineTo(s.x + s.w / 4, s.y + s.h);
+  ctx.moveTo(s.x + s.w * 0.75, s.y + s.h / 2); ctx.lineTo(s.x + s.w * 0.75, s.y + s.h);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.fillRect(s.x + 2, s.y + 2, s.w - 4, 5);
+  ctx.restore();
+}
+
+function drawQuestionBlock(s, bump) {
+  ctx.save(); ctx.translate(0, bump);
+  const lessonColor = LESSONS[game.selectedLesson].color;
+  const pulse = 0.5 + 0.5 * Math.sin(game.time * 0.12);
+  const grad = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+  grad.addColorStop(0, '#ffd94a'); grad.addColorStop(1, '#e8a30c');
+  ctx.fillStyle = grad; ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.save();
+  ctx.globalAlpha = 0.25 + pulse * 0.35;
+  ctx.shadowColor = lessonColor; ctx.shadowBlur = 24;
+  ctx.fillStyle = 'rgba(255, 240, 150, 0.35)';
+  ctx.fillRect(s.x + 4, s.y + 4, s.w - 8, s.h - 8);
+  ctx.restore();
+  ctx.strokeStyle = '#8a5c00'; ctx.lineWidth = 3;
+  ctx.strokeRect(s.x + 1.5, s.y + 1.5, s.w - 3, s.h - 3);
+  ctx.fillStyle = lessonColor;
+  ctx.fillRect(s.x + 5, s.y + s.h - 9, s.w - 10, 5);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.fillRect(s.x + 5, s.y + s.h - 9, s.w - 10, 1);
+  ctx.fillStyle = '#fff6c2';
+  [[6, 6], [s.w - 12, 6], [6, s.h - 18], [s.w - 12, s.h - 18]].forEach(([ox, oy]) => {
+    ctx.fillRect(s.x + ox, s.y + oy, 6, 6);
+  });
+  ctx.fillStyle = '#6b4600';
+  ctx.font = 'bold 30px Tahoma, Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('؟', s.x + s.w / 2, s.y + s.h / 2 - 1);
+  ctx.restore();
+}
+
+function drawPlatform(s) {
+  const grad = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+  grad.addColorStop(0, '#8b6b4a'); grad.addColorStop(1, '#5a4327');
+  ctx.fillStyle = grad; ctx.fillRect(s.x, s.y, s.w, s.h);
+  ctx.fillStyle = '#a8865c'; ctx.fillRect(s.x, s.y, s.w, 5);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)'; ctx.lineWidth = 2;
+  ctx.strokeRect(s.x + 1, s.y + 1, s.w - 2, s.h - 2);
+}
+
+function drawCoins() {
+  for (const c of world.coins) {
+    if (c.taken) continue;
+    if (c.x + 30 < game.camera.x || c.x - 30 > game.camera.x + GAME_W) continue;
+    const wobble = Math.cos(c.phase);
+    const w = Math.abs(wobble) * c.r + 4, h = c.r * 1.45;
+    const cx = c.x, cy = c.y + Math.sin(c.phase * 1.6) * 3;
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = '#ffe97a';
+    ctx.beginPath(); ctx.ellipse(cx, cy, w + 9, h + 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    const grad = ctx.createLinearGradient(cx - w, cy, cx + w, cy);
+    grad.addColorStop(0, '#c99a10'); grad.addColorStop(0.4, '#ffe55c');
+    grad.addColorStop(0.6, '#fff4a8'); grad.addColorStop(1, '#c99a10');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(cx, cy, w, h, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#a87b06'; ctx.lineWidth = 2; ctx.stroke();
+    if (w > 6) {
+      ctx.fillStyle = 'rgba(160, 115, 0, 0.6)';
+      ctx.font = `bold ${Math.round(h * 0.8)}px Tahoma`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('﷼', cx, cy + 1);
+    }
+    ctx.restore();
+  }
+}
+
+function drawEnemies() {
+  for (const e of world.enemies) {
+    if (e.x + 70 < game.camera.x || e.x - 70 > game.camera.x + GAME_W) continue;
+    if (!e.alive) {
+      if (e.squashTimer > 0) {
+        ctx.save(); ctx.globalAlpha = e.squashTimer / 30;
+        ctx.fillStyle = '#6b3a1e';
+        ctx.beginPath();
+        ctx.ellipse(e.x + e.w / 2, e.y + e.h - 6, e.w * 0.55, 9, 0, 0, Math.PI * 2);
+        ctx.fill(); ctx.restore();
+      }
+      continue;
+    }
+    ctx.save(); ctx.globalAlpha = 0.2; ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(e.x + e.w / 2, e.y + e.h + 4, e.w * 0.45, 6, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.restore();
+    switch (e.type) {
+      case 'goomba': drawGoomba(e); break;
+      case 'koopa': drawKoopa(e); break;
+      case 'spiky': drawSpiky(e); break;
+      case 'flyer': drawFlyer(e); break;
+      case 'jumper': drawJumper(e); break;
+    }
+  }
+}
+
+function drawGoomba(e) {
+  const squish = Math.sin(e.animPhase += 0.12) * 2;
+  const bodyGrad = ctx.createRadialGradient(
+    e.x + e.w * 0.4, e.y + e.h * 0.3, 4,
+    e.x + e.w / 2, e.y + e.h / 2, e.w * 0.8
+  );
+  bodyGrad.addColorStop(0, '#b85f2a'); bodyGrad.addColorStop(1, '#6d3210');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h * 0.45, e.w / 2 + squish * 0.2, e.h * 0.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f0d9b5';
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h - 8, e.w * 0.42, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const eyeOffset = e.vx > 0 ? 3 : -3;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.35 + eyeOffset, e.y + e.h * 0.42, 6, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.65 + eyeOffset, e.y + e.h * 0.42, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.35 + eyeOffset + (e.vx > 0 ? 2 : -2), e.y + e.h * 0.42, 3, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.65 + eyeOffset + (e.vx > 0 ? 2 : -2), e.y + e.h * 0.42, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawKoopa(e) {
+  const squish = Math.sin(e.animPhase += 0.12) * 1.5;
+  const shellGrad = ctx.createRadialGradient(
+    e.x + e.w * 0.5, e.y + e.h * 0.55, 4,
+    e.x + e.w / 2, e.y + e.h * 0.55, e.w * 0.7
+  );
+  shellGrad.addColorStop(0, '#4ade80'); shellGrad.addColorStop(1, '#166534');
+  ctx.fillStyle = shellGrad;
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h * 0.55, e.w / 2 + squish * 0.2, e.h * 0.42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(20, 80, 30, 0.7)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(e.x + e.w * 0.25, e.y + e.h * 0.55); ctx.lineTo(e.x + e.w * 0.75, e.y + e.h * 0.55);
+  ctx.moveTo(e.x + e.w * 0.5, e.y + e.h * 0.25); ctx.lineTo(e.x + e.w * 0.5, e.y + e.h * 0.85);
+  ctx.stroke();
+  const headX = e.vx > 0 ? e.x + e.w * 0.85 : e.x + e.w * 0.15;
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.arc(headX, e.y + e.h * 0.25, 10, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath(); ctx.arc(headX + (e.vx > 0 ? 3 : -3), e.y + e.h * 0.24, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(e.x + 6, e.y + e.h - 8, 10, 8);
+  ctx.fillRect(e.x + e.w - 16, e.y + e.h - 8, 10, 8);
+}
+
+function drawSpiky(e) {
+  const squish = Math.sin(e.animPhase += 0.1) * 1.5;
+  const grad = ctx.createRadialGradient(
+    e.x + e.w * 0.4, e.y + e.h * 0.4, 3,
+    e.x + e.w / 2, e.y + e.h * 0.5, e.w * 0.7
+  );
+  grad.addColorStop(0, '#dc2626'); grad.addColorStop(1, '#7f1d1d');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h * 0.55, e.w / 2 + squish * 0.2, e.h * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fbbf24';
+  const spikes = [[0.15, 0.25], [0.35, 0.12], [0.5, 0.08], [0.65, 0.12], [0.85, 0.25]];
+  for (const [fx, fy] of spikes) {
+    ctx.beginPath();
+    ctx.moveTo(e.x + e.w * fx - 5, e.y + e.h * fy + 6);
+    ctx.lineTo(e.x + e.w * fx, e.y + e.h * fy - 6);
+    ctx.lineTo(e.x + e.w * fx + 5, e.y + e.h * fy + 6);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w * 0.35, e.y + e.h * 0.55, 5, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(e.x + e.w * 0.65, e.y + e.h * 0.55, 5, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.37, e.y + e.h * 0.58, 2.5, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.63, e.y + e.h * 0.58, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(e.x + e.w * 0.28, e.y + e.h * 0.46); ctx.lineTo(e.x + e.w * 0.44, e.y + e.h * 0.5);
+  ctx.moveTo(e.x + e.w * 0.72, e.y + e.h * 0.46); ctx.lineTo(e.x + e.w * 0.56, e.y + e.h * 0.5);
+  ctx.stroke();
+}
+
+function drawFlyer(e) {
+  const flap = Math.sin(e.animPhase += 0.25) * 8;
+  ctx.fillStyle = '#6b21a8';
+  ctx.beginPath();
+  ctx.moveTo(e.x + e.w * 0.35, e.y + e.h * 0.5);
+  ctx.quadraticCurveTo(e.x - 10, e.y + e.h * 0.2 - flap, e.x - 4, e.y + e.h * 0.7);
+  ctx.quadraticCurveTo(e.x + e.w * 0.2, e.y + e.h * 0.7, e.x + e.w * 0.35, e.y + e.h * 0.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(e.x + e.w * 0.65, e.y + e.h * 0.5);
+  ctx.quadraticCurveTo(e.x + e.w + 10, e.y + e.h * 0.2 - flap, e.x + e.w + 4, e.y + e.h * 0.7);
+  ctx.quadraticCurveTo(e.x + e.w * 0.8, e.y + e.h * 0.7, e.x + e.w * 0.65, e.y + e.h * 0.5);
+  ctx.fill();
+  const bodyGrad = ctx.createRadialGradient(
+    e.x + e.w * 0.5, e.y + e.h * 0.4, 3,
+    e.x + e.w / 2, e.y + e.h / 2, e.w * 0.5
+  );
+  bodyGrad.addColorStop(0, '#c084fc'); bodyGrad.addColorStop(1, '#581c87');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h / 2, e.w * 0.38, e.h * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.38, e.y + e.h * 0.45, 5, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.62, e.y + e.h * 0.45, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.4, e.y + e.h * 0.46, 2.5, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.6, e.y + e.h * 0.46, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(e.x + e.w * 0.42, e.y + e.h * 0.68, 4, 4);
+  ctx.fillRect(e.x + e.w * 0.54, e.y + e.h * 0.68, 4, 4);
+}
+
+function drawJumper(e) {
+  const squish = e.onGround ? Math.sin(e.animPhase += 0.15) * 2 : -4;
+  const bodyGrad = ctx.createRadialGradient(
+    e.x + e.w * 0.5, e.y + e.h * 0.4, 3,
+    e.x + e.w / 2, e.y + e.h / 2, e.w * 0.7
+  );
+  bodyGrad.addColorStop(0, '#34d399'); bodyGrad.addColorStop(1, '#065f46');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h * 0.55, e.w * 0.42, e.h * 0.48 + squish, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#a7f3d0';
+  ctx.beginPath();
+  ctx.ellipse(e.x + e.w / 2, e.y + e.h * 0.68, e.w * 0.22, e.h * 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const eyeY = e.y + e.h * 0.28;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.32, eyeY, 8, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.68, eyeY, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  const pupilShift = e.vx > 0 ? 2 : -2;
+  ctx.beginPath();
+  ctx.arc(e.x + e.w * 0.32 + pupilShift, eyeY, 3.5, 0, Math.PI * 2);
+  ctx.arc(e.x + e.w * 0.68 + pupilShift, eyeY, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#064e3b'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(e.x + e.w / 2, e.y + e.h * 0.55, 7, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+  ctx.fillStyle = '#065f46';
+  ctx.beginPath();
+  ctx.ellipse(e.x + 7, e.y + e.h - 4, 8, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(e.x + e.w - 7, e.y + e.h - 4, 8, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawFlag() {
+  if (!world.flag) return;
+  const f = world.flag;
+  if (f.x < game.camera.x - 200 || f.x > game.camera.x + GAME_W + 200) return;
+  const grad = ctx.createLinearGradient(f.x, 0, f.x + f.w, 0);
+  grad.addColorStop(0, '#d0d0d0'); grad.addColorStop(0.5, '#ffffff'); grad.addColorStop(1, '#909090');
+  ctx.fillStyle = grad; ctx.fillRect(f.x, f.y, f.w, f.h);
+  ctx.fillStyle = '#ffd24a';
+  ctx.beginPath(); ctx.arc(f.x + f.w / 2, f.y - 6, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#a87b06'; ctx.lineWidth = 2; ctx.stroke();
+  const wave = Math.sin(game.time * 0.09) * 7;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(f.x + f.w, f.y + 20);
+  ctx.quadraticCurveTo(f.x + 130, f.y + 30 + wave, f.x + 160, f.y + 60);
+  ctx.quadraticCurveTo(f.x + 130, f.y + 90 - wave, f.x + f.w, f.y + 100);
+  ctx.closePath();
+  const flagGrad = ctx.createLinearGradient(f.x, f.y, f.x + 160, f.y + 100);
+  flagGrad.addColorStop(0, '#22c55e'); flagGrad.addColorStop(1, '#0e7a3a');
+  ctx.fillStyle = flagGrad; ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 30px Tahoma';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('★', f.x + 85, f.y + 60);
+}
+
+function drawPlayer() {
+  if (player.invulnerable > 0 && Math.floor(player.invulnerable / 5) % 2 === 0) return;
+  const x = player.x, y = player.y, w = player.w, h = player.h;
+  const run = Math.sin(player.animTimer) * (player.onGround ? 4 : 1);
+  const dir = player.facing || 1;
+  ctx.save();
+  // سایه نرم زیر قهرمان
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = '#071426';
+  ctx.beginPath(); ctx.ellipse(x+w/2,y+h+5,w*.62,6,0,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+  // کوله‌پشتی کوچک
+  const skin = currentSkin();
+  ctx.fillStyle = skin.pack;
+  ctx.beginPath(); ctx.roundRect(x+(dir>0?1:w-9),y+20,9,16,4); ctx.fill();
+  ctx.fillStyle = '#c4b5fd'; ctx.fillRect(x+(dir>0?3:w-7),y+23,4,2);
+  // پاها و کفش‌های حجیم
+  ctx.fillStyle = '#243b75';
+  ctx.beginPath(); ctx.roundRect(x+5,y+h-15+run*.25,10,14,4); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+w-15,y+h-15-run*.25,10,14,4); ctx.fill();
+  ctx.fillStyle = '#f6c453';
+  ctx.beginPath(); ctx.roundRect(x+1,y+h-6+run*.25,16,7,3); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+w-17,y+h-6-run*.25,16,7,3); ctx.fill();
+  ctx.fillStyle = '#fff0bd';
+  ctx.fillRect(x+4,y+h-5+run*.25,7,2); ctx.fillRect(x+w-14,y+h-5-run*.25,7,2);
+  // تنه با سایه و نوار لباس
+  const coat=ctx.createLinearGradient(x,y+15,x+w,y+h-12);
+  coat.addColorStop(0,skin.coat[0]); coat.addColorStop(.55,skin.coat[1]); coat.addColorStop(1,skin.coat[2]);
+  ctx.fillStyle=coat; ctx.beginPath(); ctx.roundRect(x+3,y+17,w-6,h-29,7); ctx.fill();
+  ctx.strokeStyle='#93c5fd'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#facc15'; ctx.beginPath(); ctx.roundRect(x+w/2-3,y+20,6,17,2); ctx.fill();
+  // بازوها
+  ctx.fillStyle='#e9a978';
+  ctx.beginPath(); ctx.ellipse(x+3,y+28+run*.45,4.5,7,-.25,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x+w-3,y+28-run*.45,4.5,7,.25,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#1d4ed8';
+  ctx.beginPath(); ctx.roundRect(x-1,y+23+run*.4,7,9,3); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+w-6,y+23-run*.4,7,9,3); ctx.fill();
+  // صورت و گوش‌ها
+  ctx.fillStyle='#b96f48'; ctx.beginPath(); ctx.arc(x+w/2,y+14,12.5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#f4c49a'; ctx.beginPath(); ctx.arc(x+w/2,y+13,11,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#d99569';
+  ctx.beginPath(); ctx.arc(x+5,y+15,3.2,0,Math.PI*2); ctx.arc(x+w-5,y+15,3.2,0,Math.PI*2); ctx.fill();
+  // مو و ابرو
+  ctx.fillStyle='#57301f'; ctx.beginPath();
+  ctx.moveTo(x+7,y+11); ctx.quadraticCurveTo(x+8,y-1,x+w/2,y+3);
+  ctx.quadraticCurveTo(x+w-4,y-1,x+w-6,y+12); ctx.lineTo(x+w-10,y+10);
+  ctx.quadraticCurveTo(x+w/2,y+6,x+9,y+13); ctx.closePath(); ctx.fill();
+  // چشم‌ها با جهت نگاه
+  const ex=dir*1.6;
+  ctx.fillStyle='#fff'; ctx.beginPath();
+  ctx.ellipse(x+w/2-4+ex,y+13,3,4.2,0,0,Math.PI*2);
+  ctx.ellipse(x+w/2+4+ex,y+13,3,4.2,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#172033'; ctx.beginPath();
+  ctx.arc(x+w/2-4+ex+dir,y+13,1.8,0,Math.PI*2);
+  ctx.arc(x+w/2+4+ex+dir,y+13,1.8,0,Math.PI*2); ctx.fill();
+  // لبخند
+  ctx.strokeStyle='#8b3e32'; ctx.lineWidth=1.5; ctx.beginPath();
+  ctx.arc(x+w/2+dir,y+17,4,0.15,Math.PI-.15); ctx.stroke();
+  // کلاه قهرمان
+  const cap=ctx.createLinearGradient(x,y+1,x,y+11);
+  cap.addColorStop(0,skin.cap[0]); cap.addColorStop(1,skin.cap[1]);
+  ctx.fillStyle=cap; ctx.beginPath();
+  ctx.ellipse(x+w/2,y+6,w*.48,6.8,0,Math.PI,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x+w/2-13,y+5,26,5,3); ctx.fill();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(x+w/2,y+3,3.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=skin.cap[1]; ctx.font='bold 5px Tahoma'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('★',x+w/2,y+3.3);
+  // برق کوچک روی لباس
+  ctx.globalAlpha=.75; ctx.fillStyle='#dbeafe';
+  ctx.beginPath(); ctx.arc(x+w/2+dir*7,y+25,1.4,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawParticles() {
+  for (const p of game.particles) {
+    const alpha = p.life / p.maxLife;
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (p.isCoin) {
+      ctx.fillStyle = '#ffd24a';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * 0.6, p.size, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#a87b06'; ctx.lineWidth = 2; ctx.stroke();
+    } else {
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    ctx.restore();
+  }
+}
+
+function drawPopups() {
+  for (const p of game.popups) {
+    const alpha = Math.min(1, p.life / (p.maxLife * 0.6));
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = 'bold 20px Tahoma, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)'; ctx.lineWidth = 4;
+    ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
+function drawHUD() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 14, 28, 0.62)';
+  ctx.beginPath(); ctx.roundRect(16, 14, 400, 52, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(63, 169, 245, 0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = 'bold 19px Tahoma, Arial'; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffd24a';
+  ctx.fillText('امتیاز: ' + toPersianDigits(game.score), 396, 40);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#ff8fa3';
+  ctx.fillText('♥'.repeat(Math.max(0, game.lives)), 40, 40);
+  ctx.fillStyle = '#ffe97a'; ctx.fillText('﷼', 150, 40);
+  ctx.fillStyle = '#fff'; ctx.fillText(toPersianDigits(game.coins), 175, 40);
+  ctx.restore();
+
+  const progress = clamp(player.x / (world.width - 300), 0, 1);
+  const barW = 260, barX = GAME_W / 2 - barW / 2, barY = 26;
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 14, 28, 0.62)';
+  ctx.beginPath(); ctx.roundRect(barX - 4, barY - 4, barW + 8, 22, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.beginPath(); ctx.roundRect(barX, barY, barW, 14, 8); ctx.fill();
+  const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+  grad.addColorStop(0, '#3fa9f5'); grad.addColorStop(1, '#2ee87a');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.roundRect(barX, barY, Math.max(14, barW * progress), 14, 8); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(barX + barW * progress, barY + 7, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1a4590'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  const lesson = LESSONS[game.selectedLesson];
+  ctx.save();
+  ctx.font = 'bold 14px Tahoma, Arial';
+  const label = `درس ${toPersianDigits(lesson.id)}: ${lesson.title}`;
+  const tw = ctx.measureText(label).width + 28;
+  ctx.fillStyle = 'rgba(6, 14, 28, 0.7)';
+  ctx.beginPath(); ctx.roundRect(GAME_W / 2 - tw / 2, 54, tw, 28, 10); ctx.fill();
+  ctx.strokeStyle = lesson.color; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = lesson.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, GAME_W / 2, 68);
+  ctx.restore();
+
+  if (game.questionsAnswered > 0) {
+    ctx.save();
+    ctx.font = 'bold 14px Tahoma, Arial'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(6, 14, 28, 0.62)';
+    ctx.beginPath(); ctx.roundRect(GAME_W / 2 - 120, 88, 240, 24, 8); ctx.fill();
+    ctx.fillStyle = '#8fd3ff'; ctx.textBaseline = 'middle';
+    ctx.fillText(
+      `پاسخ درست: ${toPersianDigits(game.correctAnswers)} از ${toPersianDigits(game.questionsAnswered)}`,
+      GAME_W / 2, 100
+    );
+    ctx.restore();
+  }
+}
+
+function showZoneBanner(zoneIdx) {
+  const lesson = LESSONS[game.selectedLesson];
+  game.banner = {
+    title: `بخش ${toPersianDigits(zoneIdx + 1)} از ${toPersianDigits(ZONES.length)}`,
+    subtitle: `درس ${toPersianDigits(lesson.id)}: ${lesson.title}`,
+    color: lesson.color, timer: 180, maxTimer: 180
+  };
+  playBeep(660, 0.1, 'sine', 0.05);
+  setTimeout(() => playBeep(880, 0.12, 'sine', 0.05), 100);
+}
+
+function drawBanner() {
+  if (!game.banner) return;
+  const b = game.banner, t = b.timer / b.maxTimer;
+  let alpha = 1;
+  if (t > 0.85) alpha = (1 - t) / 0.15;
+  else if (t < 0.25) alpha = t / 0.25;
+  ctx.save(); ctx.globalAlpha = clamp(alpha, 0, 1);
+  const boxW = 560, boxH = 110;
+  const boxX = GAME_W / 2 - boxW / 2, boxY = 130;
+  ctx.fillStyle = 'rgba(6, 14, 28, 0.9)';
+  ctx.beginPath(); ctx.roundRect(boxX, boxY, boxW, boxH, 20); ctx.fill();
+  ctx.strokeStyle = b.color; ctx.lineWidth = 4; ctx.stroke();
+  ctx.shadowColor = b.color; ctx.shadowBlur = 30;
+  ctx.strokeStyle = b.color; ctx.lineWidth = 2; ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = b.color; ctx.font = 'bold 32px Tahoma, Arial';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(b.title, GAME_W / 2, boxY + 42);
+  ctx.fillStyle = '#eaf4ff'; ctx.font = 'bold 19px Tahoma, Arial';
+  ctx.fillText(b.subtitle, GAME_W / 2, boxY + 78);
+  ctx.restore();
+}
+
+/* ============================================================
+   ۱۷) roundRect polyfill
+   ============================================================ */
+if (!CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+    else if (Array.isArray(r)) r = { tl: r[0], tr: r[1] || r[0], br: r[2] || r[0], bl: r[3] || r[0] };
+    else r = { tl: 0, tr: 0, br: 0, bl: 0 };
+    this.beginPath();
+    this.moveTo(x + r.tl, y);
+    this.lineTo(x + w - r.tr, y);
+    this.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+    this.lineTo(x + w, y + h - r.br);
+    this.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+    this.lineTo(x + r.bl, y + h);
+    this.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+    this.lineTo(x, y + r.tl);
+    this.quadraticCurveTo(x, y, x + r.tl, y);
+    this.closePath();
+    return this;
+  };
+}
+
+/* ============================================================
+   ۱۸) صفحه شروع
+   ============================================================ */
+const screenOverlay = document.getElementById('screenOverlay');
+function hideScreen() { screenOverlay.classList.add('hidden'); }
+
+function showStartScreen() {
+  let html = '';
+  LESSONS.forEach((l, i) => {
+    html += `
+      <div class="lesson-card" data-lesson="${i}" style="border-color:${l.color};color:${l.color}">
+        <span class="num">${toPersianDigits(l.id)}</span>
+        ${l.title}
+        <div class="qn">${toPersianDigits(l.questions.length)} سؤال</div>
+      </div>`;
+  });
+  const completedCount = (profile.completed || []).length;
+  const best = profile.bestScore || 0;
+  const chosen = LESSONS[game.selectedLesson] || LESSONS[0];
+
+  screenOverlay.innerHTML = `
+    <section class="start-panel">
+      <div class="menu-topline">
+        <div class="brand-mark"><span class="brand-icon">🍄</span><span>دنیای ماجراجویی آموزشی</span></div>
+        <span class="online-pill">● پروفایل بازیکن فعال</span>
+      </div>
+      <div class="menu-hero">
+        <div class="hero-copy">
+          <h1>سوپر ماریو؛ مأموریت دانش</h1>
+          <p>درس موردنظرت را انتخاب کن، وارد جهان مرحله‌ها شو، از موانع عبور کن و با جواب دادن به سؤال‌های مطالعات اجتماعی امتیاز جمع کن.</p>
+          <div class="hero-tags"><span>🎮 ۲۴ درس آموزشی</span><span>🏆 ثبت رکورد</span><span>🧠 چالش دانشی</span><span>✨ شخصیت‌های ویژه</span></div>
+        </div>
+        <div class="hero-art"><div class="hero-mushroom">🍄</div></div>
+      </div>
+      <div class="profile-strip">
+        <div class="profile-stat"><b>${toPersianDigits(best)}</b><span>🏆 بهترین رکورد</span></div>
+        <div class="profile-stat"><b>${toPersianDigits(completedCount)} / ${toPersianDigits(LESSONS.length)}</b><span>📚 درس‌های تکمیل‌شده</span></div>
+        <div class="profile-stat"><b>${toPersianDigits(profile.correct || 0)}</b><span>✅ پاسخ درست</span></div>
+        <div class="profile-stat"><b>${toPersianDigits(profile.games || 0)}</b><span>🎯 بازی‌های انجام‌شده</span></div>
+      </div>
+      <div class="lesson-select-box">
+        <div class="menu-section-title">
+          <strong>📚 انتخاب مأموریت و درس</strong>
+          <small>برای انتخاب، روی کارت درس کلیک کن</small>
+        </div>
+        <div class="lesson-grid">${html}</div>
+        <div class="selected-lesson-note" id="selectedLessonNote">درس انتخاب‌شده: <b>${chosen.title}</b> — ${toPersianDigits(chosen.questions.length)} سؤال در بانک این درس</div>
+      </div>
+      <div class="menu-bottom">
+        <div class="keys">
+          <kbd>←</kbd> <kbd>→</kbd> یا <kbd>A</kbd> <kbd>D</kbd> حرکت &nbsp;•&nbsp;
+          <kbd>Space</kbd> یا <kbd>↑</kbd> پرش<br>
+          روی دشمن‌ها بپر؛ با کلیدهای <kbd>۱</kbd> تا <kbd>۴</kbd> به سؤال‌ها پاسخ بده. با زدن بلوک <b style="color:#ffd24a">؟</b> پرسش درس انتخابی نمایش داده می‌شود.
+        </div>
+        <div class="menu-actions">
+          <button id="progressBtn">📊 جدول پیشرفت</button>
+          <button id="skinsBtn">🦸 گالری قهرمان‌ها</button>
+        </div>
+      </div>
+      <button id="startBtn">🚀 شروع ماجراجویی</button>
+    </section>
+  `;
+
+  const cards = document.querySelectorAll('.lesson-card');
+  function applySelected() {
+    cards.forEach((c, i) => {
+      if (i === game.selectedLesson) {
+        c.classList.add('selected');
+        c.style.background = `linear-gradient(145deg, ${LESSONS[i].color}38, #0d1d35)`;
+      } else {
+        c.classList.remove('selected');
+        c.style.background = '';
+      }
+    });
+    const lesson = LESSONS[game.selectedLesson] || LESSONS[0];
+    const note = document.getElementById('selectedLessonNote');
+    if (note) note.innerHTML = `درس انتخاب‌شده: <b>${lesson.title}</b> — ${toPersianDigits(lesson.questions.length)} سؤال در بانک این درس`;
+  }
+  cards.forEach((card, i) => {
+    card.addEventListener('click', () => {
+      game.selectedLesson = i;
+      applySelected();
+      playBeep(700, 0.05, 'sine', 0.03);
+    });
+  });
+  applySelected();
+
+  document.getElementById('progressBtn').addEventListener('click', openProgress);
+  document.getElementById('skinsBtn').addEventListener('click', openSkins);
+  document.getElementById('startBtn').addEventListener('click', () => {
+    initAudio();
+    hideScreen();
+    resetGame();
+    resizeGame();
+  });
+  screenOverlay.classList.remove('hidden');
+}
+
+/* ============================================================
+   ۱۹) ریست
+   ============================================================ */
+function resetGame() {
+  buildLevel();
+  game.state = 'playing';
+  game.score = 0; game.lives = 3; game.coins = 0;
+  game.questionsAnswered = 0; game.correctAnswers = 0;
+  game.time = 0;
+  game.particles.length = 0; game.popups.length = 0;
+  game.camera.x = 0; game.checkpoint = 90;
+  game.currentZone = 0; game.banner = null;
+  game.usedQuestions = {};
+  game.needsBlockCleanup = false;
+  quizActive = false; quizAnswered = false;
+  quizOverlay.classList.remove('active');
+  touchControls.classList.remove('disabled');
+  for (const k in keys) keys[k] = false;
+  player.x = 90;
+  player.y = GROUND_Y - player.h;
+  player.vx = 0; player.vy = 0;
+  player.onGround = false; player.facing = 1;
+  player.invulnerable = 90;
+  showZoneBanner(0);
+}
+
+/* ============================================================
+   ۲۰) حلقه اصلی
+   ============================================================ */
+let lastTimestamp = 0;
+function mainLoop(timestamp) {
+  requestAnimationFrame(mainLoop);
+  if (!lastTimestamp) lastTimestamp = timestamp;
+  let dt = (timestamp - lastTimestamp) / 16.6667;
+  lastTimestamp = timestamp;
+  dt = Math.min(dt, 3);
+
+  if (game.state === 'playing') {
+    game.time += dt;
+    updatePlayer(dt);
+    updateEnemies(dt);
+    updateEffects(dt);
+  } else if (game.state === 'quiz') {
+    updateEffects(dt * 0.3);
+  } else {
+    game.time += dt * 0.5;
+    updateEffects(dt);
+  }
+
+  if (game.needsBlockCleanup) {
+    world.solids = world.solids.filter(s => !s.removed);
+    game.needsBlockCleanup = false;
+  }
+
+  render();
+}
+
+/* ============================================================
+   ۲۱) ریسپانسیو + کنترل لمسی
+   ============================================================ */
+const wrapper = document.getElementById('wrapper');
+const gameContainer = document.getElementById('gameContainer');
+
+// تشخیص دستگاه لمسی
+const isTouchDevice = ('ontouchstart' in window) ||
+                      (navigator.maxTouchPoints > 0) ||
+                      (navigator.msMaxTouchPoints > 0);
+
+if (isTouchDevice) {
+  touchControls.classList.add('visible');
+}
+
+function resizeGame() {
+  const touchVisible = touchControls.classList.contains('visible');
+  // ارتفاع نوار کنترل لمسی (بر اساس اندازه واقعی پس از رندر)
+  const touchBarHeight = touchVisible ? (touchControls.offsetHeight || 84) + 8 : 0;
+  const padding = 12;
+  const availW = window.innerWidth - padding * 2;
+  const availH = window.innerHeight - padding * 2 - touchBarHeight;
+  const aspect = GAME_W / GAME_H;
+
+  // نسبت تصویر ۱۶:۹
+  let w = Math.min(availW, 960);
+  let h = w / aspect;
+  if (h > availH) {
+    h = availH;
+    w = h * aspect;
+  }
+  w = Math.max(w, 240);
+  h = Math.max(h, 135);
+
+  wrapper.style.width = Math.floor(w) + 'px';
+  wrapper.style.height = Math.floor(h) + 'px';
+
+  if (touchVisible) {
+    touchControls.style.width = Math.floor(w) + 'px';
+  }
+}
+
+// رندر اولیه نوار لمسی تا ارتفاعش را اندازه بگیریم
+if (isTouchDevice) {
+  requestAnimationFrame(() => resizeGame());
+}
+
+window.addEventListener('resize', resizeGame);
+window.addEventListener('orientationchange', () => {
+  setTimeout(resizeGame, 150);
+  setTimeout(resizeGame, 400);
+});
+
+/* ---------- اتصال دکمه‌های لمسی ---------- */
+function bindTouchButton(btn) {
+  const key = btn.dataset.key;
+  let pointerId = null;
+
+  const start = (e) => {
+    if (e.cancelable) e.preventDefault();
+    pointerId = e.pointerId != null ? e.pointerId : null;
+    if (pointerId != null && btn.setPointerCapture) {
+      try { btn.setPointerCapture(pointerId); } catch (err) {}
+    }
+    if (key === 'shield') {
+      if (game.state === 'playing' && !quizActive && ADV.shield <= 0) {
+        ADV.shield = 150;
+        playBeep(520, .12, 'sine', .04);
+      }
+    } else if (key === 'dash') {
+      if (game.state === 'playing' && !quizActive && ADV.dashCooldown <= 0) {
+        ADV.dashFrames = 11;
+        ADV.dashCooldown = 95;
+        player.invulnerable = Math.max(player.invulnerable, 14);
+        player.vx = player.facing * 13;
+        spawnDust(player.x + player.w / 2, player.y + player.h, '#67e8f9');
+      }
+    } else {
+      keys[key] = true;
+    }
+    btn.classList.add('pressed');
+  };
+  const end = (e) => {
+    if (e && e.cancelable) e.preventDefault();
+    if (key !== 'shield' && key !== 'dash') keys[key] = false;
+    btn.classList.remove('pressed');
+    pointerId = null;
+  };
+
+  // Pointer Events (مدرن - هم موبایل هم دسکتاپ)
+  btn.addEventListener('pointerdown', start);
+  btn.addEventListener('dragstart', e => e.preventDefault());
+  btn.addEventListener('pointerup', end);
+  btn.addEventListener('pointercancel', end);
+  btn.addEventListener('pointerleave', end);
+
+  // Fallback برای مرورگرهای قدیمی
+  if (!window.PointerEvent) {
+    btn.addEventListener('touchstart', start, { passive: false });
+    btn.addEventListener('touchend', end, { passive: false });
+    btn.addEventListener('touchcancel', end, { passive: false });
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('mouseup', end);
+    btn.addEventListener('mouseleave', end);
+  }
+}
+
+document.querySelectorAll('.touch-btn').forEach(bindTouchButton);
+
+/* جلوگیری از منوی راست‌کلیک روی دکمه‌ها */
+document.querySelectorAll('.touch-btn').forEach(btn => {
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// جلوگیری از بزرگ‌نمایی دو-انگشتی روی کل صفحه بازی
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+
+/* ============================================================
+   ۲۲) راه‌اندازی نهایی
+   ============================================================ */
+buildLevel();
+player.x = 90;
+player.y = GROUND_Y - player.h;
+showStartScreen();
+requestAnimationFrame(mainLoop);
+
+window.addEventListener('blur', () => {
+  for (const k in keys) keys[k] = false;
+});
+
+/* ============================================================
+   ۲۳) سیستم ارتقایافته: درجه سختی، توقف، توانایی‌ها و نقشه کوچک
+   ============================================================ */
+const ADV = {
+  difficulty: localStorage.getItem('marioDifficulty') || 'normal',
+  pausedFrom: 'playing', sound: true, dashCooldown: 0, dashFrames: 0,
+  shield: 0, combo: 0, comboTimer: 0, bestCombo: 0,
+  achievements: JSON.parse(localStorage.getItem('marioAchievements') || '[]')
+};
+const pauseLayer = document.getElementById('pauseLayer');
+const difficultyConfig = {
+  easy:{label:'آسان',enemy:0.78,lives:5,score:0.9},
+  normal:{label:'معمولی',enemy:1,lives:3,score:1},
+  hard:{label:'سخت',enemy:1.28,lives:3,score:1.35},
+  nightmare:{label:'افسانه‌ای',enemy:1.58,lives:2,score:1.8}
+};
+function togglePause(force){
+  if(game.state==='menu'||game.state==='over'||game.state==='won'||quizActive)return;
+  const shouldPause = typeof force==='boolean' ? force : game.state!=='paused';
+  if(shouldPause){
+    ADV.pausedFrom=game.state; game.state='paused';
+    Object.keys(keys).forEach(k=>keys[k]=false);
+    pauseLayer.classList.add('show');
+  }else{
+    game.state=ADV.pausedFrom==='paused'?'playing':ADV.pausedFrom;
+    pauseLayer.classList.remove('show');
+  }
+}
+document.getElementById('pauseBtn').addEventListener('click',()=>togglePause());
+document.getElementById('resumeBtn').addEventListener('click',()=>togglePause(false));
+document.getElementById('restartLevelBtn').addEventListener('click',()=>{
+  pauseLayer.classList.remove('show'); resetGame();
+});
+document.getElementById('backMenuBtn').addEventListener('click',()=>{
+  pauseLayer.classList.remove('show'); game.state='menu'; showStartScreen();
+});
+document.getElementById('soundBtn').addEventListener('click',e=>{
+  ADV.sound=!ADV.sound; e.currentTarget.textContent=ADV.sound?'🔊 صدا':'🔇 بی‌صدا';
+  e.currentTarget.style.opacity=ADV.sound?'1':'.65';
+});
+const oldPlayBeep=playBeep;
+playBeep=function(...args){if(ADV.sound) return oldPlayBeep(...args);};
+
+const oldShowStartScreen=showStartScreen;
+showStartScreen=function(){
+  oldShowStartScreen();
+  const panel=screenOverlay.querySelector('.start-panel');
+  if(!panel || panel.querySelector('.difficulty-row'))return;
+  const row=document.createElement('div');
+  row.className='difficulty-row';
+  row.innerHTML='<label for="difficultySelect">⚔️ درجه سختی:</label><select id="difficultySelect"><option value="easy">آسان · ۵ جان</option><option value="normal">معمولی · استاندارد</option><option value="hard">سخت · دشمنان سریع‌تر</option><option value="nightmare">افسانه‌ای · امتیاز بیشتر</option></select>';
+  const keysBox=panel.querySelector('.keys');
+  panel.insertBefore(row,keysBox);
+  const sel=row.querySelector('select'); sel.value=ADV.difficulty;
+  sel.addEventListener('change',()=>{ADV.difficulty=sel.value;localStorage.setItem('marioDifficulty',ADV.difficulty);});
+  const hint=document.createElement('div');hint.className='ability-hint';
+  hint.textContent='سخت: دشمنان بیشتر | افسانه‌ای: دشمنان بسیار بیشتر و سریع‌تر | Shift = سرعتی | E = سپر';
+  row.insertAdjacentElement('afterend',hint);
+};
+
+const oldResetGame=resetGame;
+resetGame=function(){
+  oldResetGame();
+  // دشمنان اضافه در حالت سخت و افسانه‌ای؛ در هر ناحیه واقعاً دشمن حضور دارد.
+  const extraPerZone = ADV.difficulty==='nightmare' ? 3 : (ADV.difficulty==='hard' ? 2 : 0);
+  if(extraPerZone){
+    const zoneW = WORLD_W/8;
+    const types = ADV.difficulty==='nightmare' ? ['koopa','spiky','flyer','jumper'] : ['goomba','koopa','jumper'];
+    for(let z=0;z<8;z++){
+      for(let n=0;n<extraPerZone;n++){
+        const x=Math.min(WORLD_W-260, z*zoneW+820+n*105);
+        const type=types[(z+n)%types.length];
+        const cfg={goomba:[40,40,2.0,true,false,false],koopa:[42,48,2.8,true,false,false],spiky:[40,40,1.5,false,false,false],flyer:[44,32,2.4,true,true,false],jumper:[40,40,1.7,true,false,true]}[type];
+        const y=cfg[4]?GROUND_Y-185-(n*18):GROUND_Y-cfg[1];
+        world.enemies.push({x,y,w:cfg[0],h:cfg[1],type,vx:-cfg[2],vy:0,alive:true,squashTimer:0,animPhase:Math.random()*10,stompable:cfg[3],flying:cfg[4],jumping:cfg[5],baseY:y,phase:Math.random()*Math.PI*2,onGround:false,jumpTimer:45+Math.random()*55,patrolMin:Math.max(z*zoneW+40,x-170),patrolMax:Math.min((z+1)*zoneW-50,x+190)});
+      }
+    }
+  }
+
+  pauseLayer.classList.remove('show');
+  ADV.dashCooldown=0;ADV.dashFrames=0;ADV.shield=0;ADV.combo=0;ADV.comboTimer=0;
+  game.lives=difficultyConfig[ADV.difficulty].lives;
+  game.score=0;
+};
+
+// جهش سرعتی؛ با محدودیت زمانی و دوره بازیابی برای جلوگیری از استفاده بی‌نهایت
+window.addEventListener('keydown',e=>{
+  if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();togglePause();return;}
+  if(game.state!=='playing'||quizActive)return;
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight'){
+    if(ADV.dashCooldown<=0){ADV.dashFrames=11;ADV.dashCooldown=95;player.invulnerable=Math.max(player.invulnerable,14);player.vx=player.facing*13;spawnDust(player.x+player.w/2,player.y+player.h,'#67e8f9');}
+  }
+  if(e.code==='KeyE'&&ADV.shield<=0){ADV.shield=150;playBeep(520,.12,'sine',.04);}
+});
+const oldUpdatePlayer=updatePlayer;
+updatePlayer=function(dt){
+  if(ADV.dashCooldown>0)ADV.dashCooldown=Math.max(0,ADV.dashCooldown-dt);
+  if(ADV.dashFrames>0){ADV.dashFrames=Math.max(0,ADV.dashFrames-dt);player.vx=player.facing*13;}
+  if(ADV.shield>0)ADV.shield=Math.max(0,ADV.shield-dt);
+  oldUpdatePlayer(dt);
+  if(ADV.dashFrames>0)player.vx=player.facing*13;
+};
+const oldUpdateEnemies=updateEnemies;
+updateEnemies=function(dt){
+  const cfg=difficultyConfig[ADV.difficulty]||difficultyConfig.normal;
+  // سرعت پایه هر دشمن حفظ می‌شود تا ضریب سختی در هر فریم روی خودش ضرب نشود.
+  world.enemies.forEach(e=>{if(e.alive && !e.baseSpeed){e.baseSpeed=Math.max(0.1,Math.abs(e.vx));}});
+  oldUpdateEnemies(dt);
+  world.enemies.forEach(e=>{if(e.alive && e.baseSpeed){const direction=Math.sign(e.vx||1);e.vx=direction*e.baseSpeed*cfg.enemy;}});
+};
+// برخورد با دشمن در حالت سپر، به‌جای کم شدن جان، دشمن را عقب می‌راند
+const oldRender=render;
+render=function(){
+  oldRender();
+  if(game.state==='playing'||game.state==='paused'){
+    const pct=clamp(player.x/world.width,0,1);
+    ctx.save();
+    // نقشه کوچک در گوشه پایین راست
+    const mx=GAME_W-184,my=GAME_H-31,mw=160,mh=8;
+    ctx.fillStyle='rgba(3,10,24,.75)';ctx.beginPath();ctx.roundRect(mx-9,my-13,mw+18,27,9);ctx.fill();
+    ctx.fillStyle='#294563';ctx.fillRect(mx,my,mw,mh);
+    ctx.fillStyle='#67e8f9';ctx.fillRect(mx,my,mw*pct,mh);
+    ctx.fillStyle='#fbbf24';ctx.beginPath();ctx.arc(mx+mw*pct,my+mh/2,5,0,Math.PI*2);ctx.fill();
+    ctx.font='10px Tahoma';ctx.fillStyle='#eaf4ff';ctx.textAlign='right';ctx.fillText('نقشه مسیر',mx+mw,my-5);
+    // نمایش سپر دور قهرمان
+    if(ADV.shield>0){
+      ctx.strokeStyle='rgba(103,232,249,.9)';ctx.lineWidth=3;ctx.shadowColor='#67e8f9';ctx.shadowBlur=16;
+      ctx.beginPath();ctx.ellipse(player.x-game.camera.x+player.w/2,player.y+player.h/2,player.w*.9,player.h*.85,0,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.restore();
+    if(game.state==='paused'){
+      ctx.fillStyle='rgba(2,8,20,.18)';ctx.fillRect(0,0,GAME_W,GAME_H);
+    }
+  }
+};
+const oldAnswerQuestion=answerQuestion;
+answerQuestion=function(index){
+  const wasAnswered=quizAnswered;
+  oldAnswerQuestion(index);
+  if(!wasAnswered && quizAnswered){
+    const isCorrect=currentQuestion && index===currentQuestion.answer;
+    if(isCorrect){
+      ADV.combo++;ADV.comboTimer=240;ADV.bestCombo=Math.max(ADV.bestCombo,ADV.combo);
+      const bonus=Math.min(ADV.combo*15,150);
+      game.score+=bonus;
+      if(bonus>0)game.popups.push({x:player.x+player.w/2,y:player.y-28,text:'کمبو +'+toPersianDigits(bonus),color:'#67e8f9',life:55,maxLife:55});
+      if(ADV.combo>=5 && !ADV.achievements.includes('combo5')){
+        ADV.achievements.push('combo5');localStorage.setItem('marioAchievements',JSON.stringify(ADV.achievements));
+        game.popups.push({x:player.x,y:player.y-58,text:'🏆 دستاورد: زنجیره پنج‌تایی',color:'#fbbf24',life:100,maxLife:100});
+      }
+    }else{ADV.combo=0;}
+  }
+};
+const oldUpdateEffects=updateEffects;
+updateEffects=function(dt){
+  oldUpdateEffects(dt);
+  if(ADV.comboTimer>0){ADV.comboTimer=Math.max(0,ADV.comboTimer-dt);if(!ADV.comboTimer)ADV.combo=0;}
+};
+// زمان بازی در حالت توقف نباید جلو برود؛ حلقه اصلی را با شرط paused اصلاح می‌کنیم.
+const oldMainLoop=mainLoop;
+mainLoop=function(timestamp){
+  if(game.state==='paused'){
+    requestAnimationFrame(mainLoop);
+    if(!lastTimestamp)lastTimestamp=timestamp;
+    lastTimestamp=timestamp;render();return;
+  }
+  oldMainLoop(timestamp);
+};
+// HUD تکمیلی: وضعیت قدرت‌ها و کمبو
+const oldDrawHUD=drawHUD;
+drawHUD=function(){
+  oldDrawHUD();
+  ctx.save();ctx.font='bold 13px Tahoma';ctx.textAlign='left';ctx.textBaseline='middle';
+  if(ADV.dashCooldown>0){ctx.fillStyle='#bae6fd';ctx.fillText('⚡ '+toPersianDigits(Math.ceil(ADV.dashCooldown/60)),18,91);}
+  else{ctx.fillStyle='#86efac';ctx.fillText('⚡ آماده',18,91);}
+  if(ADV.shield>0){ctx.fillStyle='#67e8f9';ctx.fillText('🛡 '+toPersianDigits(Math.ceil(ADV.shield/60)),105,91);}
+  if(ADV.combo>1){ctx.fillStyle='#fbbf24';ctx.fillText('COMBO ×'+toPersianDigits(ADV.combo),190,91);}
+  ctx.restore();
+};
+
+
+// نمایش کنترل درجه سختی در همان صفحه شروع اولیه
+showStartScreen();
+</script>
+</body>
+</html>
